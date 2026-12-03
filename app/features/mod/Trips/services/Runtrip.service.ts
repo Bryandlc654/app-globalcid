@@ -7,7 +7,7 @@ export const RunTripDriver = async (data: RuntripInterface) => {
     try {
         const token = await getToken();
         ensureTokenExists(token);
-        const runtrip = await api.post("/Trip/run ", data, {
+        const runtrip = await api.post("/Trip/run", data, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },

@@ -44,20 +44,12 @@ export class AuhMercadoPagoController {
         <html lang="es">
         <head>
             <meta charset="UTF-8" />
-            <title>Resultado</title>
-            <style>
-                body { font-family: sans-serif; padding: 20px; }
-                pre { 
-                    background: #f5f5f5; 
-                    padding: 15px; 
-                    border-radius: 6px; 
-                    overflow-x: auto; 
-                }
-            </style>
+            <title>Mercado Pago conectado</title>
+            <style>body { font-family: sans-serif; padding: 40px; text-align: center; }</style>
         </head>
         <body>
-            <h2>Resultado de la conexión</h2>
-            <pre>${JSON.stringify(result, null, 2)}</pre>
+            <h2>${result.connected ? 'Cuenta de Mercado Pago conectada' : 'No se pudo conectar la cuenta'}</h2>
+            <p>Ya puedes cerrar esta ventana y volver al panel.</p>
         </body>
         </html>
         `;
@@ -69,7 +61,7 @@ export class AuhMercadoPagoController {
       console.error(error);
       return res
         .status(500)
-        .json({ message: 'Error al conectar la cuenta', error: error.message });
+        .json({ message: 'Error al conectar la cuenta de Mercado Pago' });
     }
   }
 

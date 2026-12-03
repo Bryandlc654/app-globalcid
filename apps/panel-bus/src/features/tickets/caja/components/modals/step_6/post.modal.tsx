@@ -1,5 +1,6 @@
 // PostVentaModal.tsx
 import type { PostVentaReservationResponse } from "../../../interface/post.interface";
+import { getComprobante } from "../../../services/caja.service";
 import {
     AlertTriangle,
     CheckCircle,
@@ -65,27 +66,24 @@ const PostVentaModal = ({
         ? "Pendiente de verificación"
         : (responseData?.numero_comprobante || numeroBoleta || "Sin número confirmado");
 
-    const abrirTicket = () => {
-        if (!responseData?.print?.ticket) return;
-
-        const pdfUrl =
-            `http://localhost:3000/post/comprobante?url=${encodeURIComponent(
-                responseData.print.ticket
-            )}`;
-
-        window.open(pdfUrl, "_blank");
+    // Se abre la ventana antes de la petición para que el navegador no la
+    // bloquee como popup, y luego se carga el PDF descargado con sesión.
+    const abrirPdf = async (url?: string) => {
+        if (!url) return;
+        const ventana = window.open("", "_blank");
+        try {
+            const pdf = await getComprobante(url);
+            const objectUrl = URL.createObjectURL(pdf);
+            if (ventana) ventana.location.href = objectUrl;
+            else window.open(objectUrl, "_blank");
+            setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        } catch {
+            ventana?.close();
+        }
     };
 
-    const abrirComprobante = () => {
-        if (!responseData?.print?.a4) return;
-
-        const pdfUrl =
-            `http://localhost:3000/post/comprobante?url=${encodeURIComponent(
-                responseData.print.a4
-            )}`;
-
-        window.open(pdfUrl, "_blank");
-    };
+    const abrirTicket = () => abrirPdf(responseData?.print?.ticket);
+    const abrirComprobante = () => abrirPdf(responseData?.print?.a4);
 
     return (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

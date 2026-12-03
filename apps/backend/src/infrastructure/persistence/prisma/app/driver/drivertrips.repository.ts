@@ -17,7 +17,7 @@ import { accountValidUser } from 'src/utils/admin-utils';
 import { convertScoreToStars } from 'src/utils/driver.utils';
 export type ReservationDto = {
   id: string[];
-  externalName: string;
+  externalName?: string;
 };
 
 @Injectable()
@@ -408,87 +408,61 @@ export class PrismaDrivertripsRepository implements DrivertripRepository {
   }
 
   async reservationDriver(accountId: string, data: ReservationDto) {
-    if (!data?.id || data.id.length === 0) {
-      throw new Error('No seats selected for reservation');
+    const seatIds = [...new Set((data?.id ?? []).map(String))];
+    if (seatIds.length === 0) {
+      throw new BadRequestException('Selecciona al menos un asiento.');
     }
+    const externalName = data.externalName?.trim() || 'Pasajero externo';
 
-    if (!data.externalName || data.externalName.trim() === '') {
-      throw new Error('External name is required');
-    }
-
-    // Buscar driver con vehículos y rutas preferidas
     const account = await prisma.user.findUnique({
       where: { account_id: accountId },
       select: {
-        id: true,
         driverProfile: {
           select: {
             id: true,
-            vehicles: {
-              select: { id: true },
-            },
-            routes: {
-              where: { isPreferred: true },
-              select: {
-                routeId: true,
-              },
-            },
+            vehicles: { select: { id: true }, take: 1 },
+            routes: { where: { isPreferred: true }, select: { routeId: true } },
           },
         },
       },
     });
 
-    if (!account?.driverProfile?.id) {
-      throw new Error('Driver not found');
-    }
+    const driver = account?.driverProfile;
+    if (!driver?.id) throw new NotFoundException('Conductor no encontrado.');
+    const vehicleId = driver.vehicles[0]?.id;
+    if (!vehicleId) throw new BadRequestException('El conductor no tiene vehículo registrado.');
 
-    const driverId = account.driverProfile.id;
+    const activeTrip = await this.createAndFindAvailableTrip(driver.id);
+    const routeId = activeTrip.reservations[0]?.routeId ?? driver.routes[0]?.routeId;
+    if (!routeId) throw new BadRequestException('No hay una ruta activa para la reserva.');
 
-    // ✅ OBTENER O CREAR TRIP ACTIVO (ÚNICO PUNTO)
-    const activeTrip = await this.createAndFindAvailableTrip(driverId);
+    // Ocupa los asientos y crea la reserva en una sola transacción. El cambio
+    // de disponibilidad es condicional: solo asientos del vehículo del
+    // conductor que sigan libres. Si falta alguno (ajeno u ocupado), no se
+    // reserva nada.
+    return prisma.$transaction(async (tx) => {
+      const taken = await tx.seat.updateMany({
+        where: { id: { in: seatIds }, vehicleId, isAvailable: true },
+        data: { isAvailable: false },
+      });
+      if (taken.count !== seatIds.length) {
+        throw new ConflictException(
+          'Alguno de los asientos ya está ocupado o no pertenece a tu vehículo.',
+        );
+      }
 
-    const tripId = activeTrip.id;
-
-    // Determinar routeId
-    const preferredRoute = account.driverProfile.routes[0]?.routeId;
-    const routeId =
-      activeTrip.reservations[0]?.routeId ?? preferredRoute;
-
-    if (!routeId) {
-      throw new Error('Route not found for reservation');
-    }
-
-    // Crear la reserva
-    const reservation = await prisma.reservation.create({
-      data: {
-        tripId,
-        externalName: data.externalName,
-        seatsReserved: data.id.length,
-        status: 'ACCEPTED',
-        routeId,
-        reservedSeats: {
-          create: data.id.map((seatId) => ({ seatId })),
+      return tx.reservation.create({
+        data: {
+          tripId: activeTrip.id,
+          externalName,
+          seatsReserved: seatIds.length,
+          status: 'ACCEPTED',
+          routeId,
+          reservedSeats: { create: seatIds.map((seatId) => ({ seatId })) },
         },
-      },
-      include: {
-        reservedSeats: true,
-      },
+        include: { reservedSeats: true },
+      });
     });
-
-    const vehicleId = account.driverProfile.vehicles[0].id;
-
-    // Marcar asientos como no disponibles
-    await prisma.seat.updateMany({
-      where: {
-        id: { in: data.id },
-        vehicleId,
-      },
-      data: {
-        isAvailable: false,
-      },
-    });
-
-    return reservation;
   }
 
   async createAndFindAvailableTrip(driverId: string) {

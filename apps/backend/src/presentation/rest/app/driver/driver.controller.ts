@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AssignPointDto } from 'src/aplication/dtos/app/driver/assign-point.dto';
+import { DriverReservationDto } from 'src/aplication/dtos/app/driver/driver-reservation.dto';
 import { FilterTripsDto } from 'src/aplication/dtos/app/driver/filter-trips.dto';
 import { RoutesPreferred } from 'src/aplication/dtos/app/driver/routers.dto';
 
@@ -109,6 +110,17 @@ export class DriverController {
     @CurrentAccount() account: any,
   ) {
     return this.DriverUseCase.seatMe(account.id);
+  }
+
+  /** El conductor ocupa asientos de su vehículo para un pasajero que sube en ruta. */
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtGuard)
+  @Post('reservation/driver')
+  async reservationDriver(
+    @CurrentAccount() account: any,
+    @Body() data: DriverReservationDto,
+  ) {
+    return this.DriverUseCase.reservationDriver(account.id, data);
   }
 
 }

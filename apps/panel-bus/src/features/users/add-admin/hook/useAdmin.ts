@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     createAdmin,
-    fetchPermissions,
     fetchRoles,
     type RolesResponse,
 } from "../services/admin.service";
-import type { AdminDto, PermissionsResponse } from "../types/admins.types";
+import type { AdminDto } from "../types/admins.types";
 
 export const useCreateAdmin = () => {
     const queryClient = useQueryClient();
@@ -23,14 +22,6 @@ export const useCreateAdmin = () => {
     };
 };
 
-export const usePermissions = () => {
-    return useQuery<PermissionsResponse>({
-        queryKey: ["permissions"],
-        queryFn: fetchPermissions,
-        staleTime: 5 * 60 * 1000,
-        retry: 2,
-    });
-};
 export const useRoles = () => {
     return useQuery<RolesResponse[]>({
         queryKey: ["roles"],

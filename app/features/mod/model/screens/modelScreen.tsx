@@ -57,7 +57,7 @@ const ModelScreen = () => {
         try {
             const payload = {
                 id: selectedSeats.map(String),
-                externalName: "Pasajero Test",
+                externalName: "Pasajero externo",
             };
 
             await ReservationSeat(payload);

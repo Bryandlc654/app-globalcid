@@ -109,9 +109,8 @@ export class OauthMercadoPagoUseCase {
       // Guardar o actualizar la cuenta en tu base
       await this.oauthMercadoPagoRepository.upsertDriverMPAccount(state, resp.data);
 
-      const { access_token, refresh_token, user_id } = resp.data;
-
-      return resp.data;
+      // Nunca devolver los tokens: el callback se muestra en el navegador.
+      return { connected: true, mercadoPagoUserId: resp.data?.user_id ?? null };
     } catch (error: any) {
       console.error('Error al intercambiar code por token en MercadoPago:');
       console.error('Status:', error.response?.status);

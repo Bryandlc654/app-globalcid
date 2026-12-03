@@ -1,4 +1,4 @@
-import type { AdminDto, PermissionsResponse } from "../types/admins.types";
+import type { AdminDto } from "../types/admins.types";
 import { api } from "./../../../../services/axiosInstance";
 
 export const createAdmin = async (data: AdminDto) => {
@@ -12,16 +12,6 @@ export const createAdmin = async (data: AdminDto) => {
 };
 
 
-export const fetchPermissions = async (): Promise<PermissionsResponse> => {
-    try {
-        const response = await api.get("/admin/user/permissions");
-        console.log('respuesta de permisos', response.data)
-        return response.data;
-    } catch (error) {
-        console.error("Error fetch Permissions", error);
-        throw error;
-    }
-};
 export interface RolesResponse {
     id: string,
     name: string,

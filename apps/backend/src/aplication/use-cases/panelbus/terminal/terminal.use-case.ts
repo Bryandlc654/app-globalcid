@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreateTerminalDto, UpdateTerminalDto } from 'src/aplication/dtos/admin/terminal.dto';
 import { PrismaFacturadorprovisorRepository } from 'src/infrastructure/persistence/prisma/panelbus/facturador-provisor/facturadorprovisor.repository';
 import { PrismaPanelBusTerminalRepository } from 'src/infrastructure/persistence/prisma/panelbus/terminal/terminal.repository';
@@ -21,9 +21,17 @@ export class PanelBusTerminalUseCase {
   async createterminal(adminId: string, data: CreateTerminalDto) {
     console.log('🔄 [1] Iniciando createterminal con código:', data.codigo);
 
-    const api = await this.myApi(adminId);
-    const url = `${api.baseurl}sucursales/create.php`;
+    // Sin facturador interno no hay nada que sincronizar: la terminal queda
+    // solo en la BD local.
+    const api = await this.myApi(adminId).catch((error) => {
+      if (error instanceof BadRequestException) return null;
+      throw error;
+    });
     const terminal = await this.terminalrepository.createterminal(adminId, data);
+    if (!api) {
+      return { success: true, data: terminal, synced: false };
+    }
+    const url = `${api.baseurl}sucursales/create.php`;
     console.log('🔄 [2] Enviando a API externa...');
     const response = await firstValueFrom(
       this.httpService.post(

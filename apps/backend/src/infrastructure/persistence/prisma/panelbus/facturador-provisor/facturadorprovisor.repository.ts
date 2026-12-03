@@ -1,4 +1,5 @@
 import {
+    BadRequestException,
     HttpException,
     HttpStatus,
     Injectable
@@ -44,9 +45,15 @@ export class PrismaFacturadorprovisorRepository {
     }
 
     async myApi(account: any) {
-        //consulta a la api key y dominio de la empresa para la facturación acorde a su cuenta con validación de permisos
+        // Los llamadores pasan el usuario ({ id }) o directamente su id. Antes,
+        // con un string, account.id era undefined, Prisma ignoraba el filtro y
+        // se usaba el facturador de OTRA empresa.
+        const companyUserId = typeof account === 'string' ? account : account?.id;
+        if (!companyUserId) {
+            throw new BadRequestException('Usuario de empresa no identificado.');
+        }
         const company = await prisma.companyUser.findFirst({
-            where: { id: account.id, company: { facturador_interno: true } },
+            where: { id: companyUserId, company: { facturador_interno: true } },
             select: {
                 company: {
                     select: {
@@ -56,9 +63,12 @@ export class PrismaFacturadorprovisorRepository {
                 }
             }
         })
-        const baseurl = `${company?.company.domain}/api/external/`;
+        if (!company?.company.domain) {
+            throw new BadRequestException('La empresa no tiene configurado el facturador interno.');
+        }
+        const baseurl = `${company.company.domain}/api/external/`;
         //const baseurlLocal = 'http://localhost/companypa/api/external/';
-        const apiKey = company?.company.key_facturador;
+        const apiKey = company.company.key_facturador;
         return { baseurl, apiKey };
     }
 

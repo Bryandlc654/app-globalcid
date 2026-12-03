@@ -1,11 +1,11 @@
-/* /CompanyBusMercadoPago/connect */
+/* GET /oauht/mercadopago/connect (backend: oauth.mercado.pago.controller.ts) */
 
 import { api } from "../../../services/axiosInstance";
 
 
 export const ConnectMercadoPago = async (): Promise<ConnectMercadoPagoResponse> => {
     try {
-        const response = await api.get("CompanyBusMercadoPago/connect");
+        const response = await api.get("oauht/mercadopago/connect");
         //console.log(" respuesta de las notificaciones", response.data)
         return response.data;
     } catch (error) {

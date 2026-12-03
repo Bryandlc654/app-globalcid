@@ -1,5 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { PrismaPostRepository } from 'src/infrastructure/persistence/prisma/panelbus/company-tenant/post/post.repository';
 import { PrismaFacturadorprovisorRepository } from 'src/infrastructure/persistence/prisma/panelbus/facturador-provisor/facturadorprovisor.repository';
@@ -508,13 +508,36 @@ export class PostUseCase {
 
 
 
+  /**
+   * Solo se descargan comprobantes del facturador configurado para la empresa:
+   * la petición lleva la cookie de sesión del facturador, así que una URL
+   * libre permitiría SSRF y filtrar esa cookie a un tercero.
+   */
+  private async assertFacturadorUrl(accountId: string, rawUrl: string): Promise<string> {
+    const api = await this.myApi(accountId);
+    let target: URL;
+    let allowed: URL;
+    try {
+      target = new URL(rawUrl);
+      allowed = new URL(api.baseurl);
+    } catch {
+      throw new BadRequestException('URL de comprobante inválida.');
+    }
+    if (!['http:', 'https:'].includes(target.protocol) || target.origin !== allowed.origin) {
+      throw new BadRequestException('La URL del comprobante no pertenece al facturador configurado.');
+    }
+    return target.toString();
+  }
+
   async tk(accountId: string, data: UrltkData) {
+    const url = await this.assertFacturadorUrl(accountId, data.url);
     try {
       const cookie = this.sessionCookies.get(accountId);
 
       const response = await firstValueFrom(
-        this.httpService.get(data.url, {
+        this.httpService.get(url, {
           responseType: 'arraybuffer',
+          maxRedirects: 0,
           headers: {
             Cookie: cookie,
           }, withCredentials: true,

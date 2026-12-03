@@ -51,7 +51,7 @@ export const newKey = async () => {
 
 export const UpdateEmisor = async (data: UpdateDtoEmisor) => {
     try {
-        const response = await api.put("provisor", data);
+        const response = await api.put("provisor/emisor", data);
         console.log("respuesta de la actualizado", response);
         return response.data;
     } catch (error) {

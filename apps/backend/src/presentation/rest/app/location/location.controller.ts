@@ -1,7 +1,6 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
-  LocationDto,
   ValidationLocationDto,
 } from 'src/aplication/dtos/app/location/location.dto';
 import { LocationUseCase } from 'src/aplication/use-cases/app/location/location.use-case';
@@ -22,12 +21,5 @@ export class LocationController {
     @Body() data: ValidationLocationDto,
   ) {
     return this.locationUseCase.execute(account.id, data);
-  }
-
-  @ApiBearerAuth('access-token')
-  @UseGuards(JwtGuard)
-  @Post('my-location/update')
-  async myLocation(@CurrentAccount() account: any, data: LocationDto) {
-    return this.locationUseCase.myLocation(account.id, data);
   }
 }

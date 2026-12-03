@@ -103,11 +103,13 @@ export const facturaReservation = async (data: PostventaReservation): Promise<Po
   }
 }
 
-export const getComprobante = async (url: string) => {
-  /* http://localhost:3000/post/comprobante?url=https%3A%2F%2Ffat.test%2Fvistas%2Fprint%2Fprinter%2F%3FidCo%3D76%26a4%3DA4
- */
+/** Descarga el PDF del comprobante (GET /post/comprobante?url=...). */
+export const getComprobante = async (url: string): Promise<Blob> => {
   try {
-    const response = await api.post(`/post/comprobante?url=${url}`,);
+    const response = await api.get("/post/comprobante", {
+      params: { url },
+      responseType: "blob",
+    });
     return response.data;
   } catch (error) {
     console.error("Error getComprobante:", error);
