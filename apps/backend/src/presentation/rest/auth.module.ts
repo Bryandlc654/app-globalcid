@@ -8,14 +8,13 @@ import { PayrollService } from 'src/infrastructure/services/payroll/payroll.serv
 import { PresenceModule } from '../websocket/presence/presence.module';
 
 
-import { PayrollController } from './drivers/payroll/payroll.controller';
 
 
 @Module({
   imports: [InfrastructureModule, PresenceModule, HttpModule],
-  controllers: [
-    PayrollController,
-  ],
+  // PayrollController retirado: permitía enviar lotes de pago sin autenticación.
+  // El servicio se conserva para un futuro flujo de "Pagar conductor" protegido.
+  controllers: [],
   providers: [
     
     DashboardAdminUseCase,

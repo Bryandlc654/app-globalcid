@@ -32,51 +32,6 @@ export class MecadoPagoUseCase {
 
 
 
-    async payDriver(driverId: string, credits: number) {
-        // 1️⃣ Obtener cuenta MercadoPago del driver
-        const driverMPAccount = await this.prismaMercadoPagoRepository.getDriverMPAccount(driverId);
-        if (!driverMPAccount) throw new Error('El driver no tiene cuenta de MercadoPago conectada');
-
-        // 2️⃣ Convertir créditos a monto real
-        const conversionRate = 1; // 1 crédito = 1 sol
-        const amountToPay = credits * conversionRate;
-
-
-        // 3️⃣ Definir email del payer según sandbox/live
-        const payerEmail = 'test_user_1329147763076594898@testuser.com';
-
-        // 4️⃣ Crear payload del pago - SIN collector_id
-        const paymentPayload = {
-            transaction_amount: amountToPay,
-            description: `Pago de ${credits} créditos al conductor ${driverId}`,
-            payment_method_id: 'account_money', // ⚠️ Cambiar a 'account_money' para saldo MP
-            payer: {
-                email: payerEmail
-            },
-            application_fee: 2, // comisión de la plataforma (en la misma moneda)
-        };
-
-        console.log('=== Payload de pago Marketplace ===', paymentPayload);
-
-        try {
-            // 5️⃣ IMPORTANTE: Usar el access token DEL DRIVER, no de la plataforma
-            const driverAccessToken = driverMPAccount.accessToken;
-
-            const mpClient = new MercadoPagoConfig({
-                accessToken: driverAccessToken // ⚠️ Token del driver
-            });
-            const paymentClient = new Payment(mpClient);
-
-            // 6️⃣ Ejecutar el pago
-            const response = await paymentClient.create({ body: paymentPayload });
-
-            console.log('=== Respuesta de MercadoPago ===', response);
-            return response;
-        } catch (error: any) {
-            console.error('=== Error al realizar pago al driver ===', error.response?.data || error.message);
-            throw new Error('No se pudo completar el pago al driver');
-        }
-    }
 
 
 

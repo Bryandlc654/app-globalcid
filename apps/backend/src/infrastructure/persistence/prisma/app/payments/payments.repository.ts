@@ -61,20 +61,43 @@ export class PrismaPaymentsRepository {
         });
     }
 
-    async addCredits(id: string, userId: string, credits: number, amout: Decimal) {
-        const paymentaValid = await prisma.payment.findUnique({
-            where: { id: id }
-        })
-        if (paymentaValid?.status === 'approved') {
-            const creditsUpdate = await prisma.credit.update({
-                where: { userId: userId },
+    async markRejectedUnlessApproved(id: string) {
+        return prisma.payment.updateMany({
+            where: { id, status: { not: 'approved' } },
+            data: { status: 'rejected' },
+        });
+    }
+
+    /**
+     * Marca la compra como aprobada y acredita los créditos UNA sola vez.
+     *
+     * Mercado Pago reintenta los webhooks y puede enviar varios a la vez: el
+     * cambio de estado es condicional (status <> 'approved') y va en la misma
+     * transacción que el incremento, así que solo la primera notificación
+     * acredita. mpPaymentId es único: un pago de MP no sirve para dos compras.
+     */
+    async approveAndCredit(id: string, mpPaymentId: string, paidAmount: Decimal) {
+        return prisma.$transaction(async (tx) => {
+            const purchase = await tx.payment.findUnique({ where: { id } });
+            if (!purchase) return { credited: false, reason: 'not_found' as const };
+
+            const approved = await tx.payment.updateMany({
+                where: { id, status: { not: 'approved' } },
+                data: { status: 'approved', mpPaymentId },
+            });
+            if (approved.count !== 1) {
+                return { credited: false, reason: 'already_approved' as const };
+            }
+
+            await tx.credit.update({
+                where: { userId: purchase.userId },
                 data: {
-                    credits: { increment: credits },
-                    amount: { increment: amout }
+                    credits: { increment: purchase.credits },
+                    amount: { increment: paidAmount },
                 },
             });
-        }
-        return { sucess: true }
+            return { credited: true, credits: purchase.credits };
+        });
     }
 
     async Package(packageId: string): Promise<any> {

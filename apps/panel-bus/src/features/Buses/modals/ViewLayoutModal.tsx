@@ -1,3 +1,4 @@
+import { sanitizeSvg } from "../../../utils/sanitizeSvg";
 import { useTheme } from "@mui/material";
 import { RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -396,7 +397,7 @@ export const ViewLayoutModal: React.FC<ViewLayoutModalProps> = ({
                                     justifyContent: 'center',
                                 }}
                                 dangerouslySetInnerHTML={{
-                                    __html: getScaledSvg(firstFloor.svgMarkup),
+                                    __html: getScaledSvg(sanitizeSvg(firstFloor.svgMarkup)),
                                 }}
                             />
                         </div>

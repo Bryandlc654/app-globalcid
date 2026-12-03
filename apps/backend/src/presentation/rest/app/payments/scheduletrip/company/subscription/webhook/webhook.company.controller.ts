@@ -1,10 +1,10 @@
+import { MercadoPagoWebhookGuard } from 'src/presentation/rest/common/guards/mercadopago/mp-webhook-signature.guard';
 import {
     Body,
     Controller,
     Post,
     HttpCode,
-    HttpStatus,
-} from '@nestjs/common';
+    HttpStatus, UseGuards } from '@nestjs/common';
 import {
     ApiTags,
     ApiOperation,
@@ -36,6 +36,7 @@ export class PaymentWebhookCompanyController {
     *
     * Este endpoint NO debe requerir autenticación.
     */
+    @UseGuards(MercadoPagoWebhookGuard)
     @Post('webhook')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({

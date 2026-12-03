@@ -1,3 +1,4 @@
+import { sanitizeSvg } from "../../../../../utils/sanitizeSvg";
 import { useEffect, useRef, useMemo } from "react";
 import { useTheme } from "@mui/material";
 import type { BusAvailabilityResponse } from "../../interface/busAvailability";
@@ -135,7 +136,7 @@ export const LayoutAsientos = ({
           {floors.map((floor, index) => (
             <div
               key={floor.id}
-              dangerouslySetInnerHTML={{ __html: floor.svgMarkup }}
+              dangerouslySetInnerHTML={{ __html: sanitizeSvg(floor.svgMarkup) }}
               className="mb-6"
               style={{ marginBottom: index !== floors.length - 1 ? "2rem" : 0 }}
             />

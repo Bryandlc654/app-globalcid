@@ -11,6 +11,8 @@ import { JwtGuard } from 'src/presentation/rest/common/guards/app/jwt.guard';
 export class TripController {
   constructor(private readonly tripUseCase: TripUseCase) { }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtGuard)
   @Get()
   async findAll() {
     return await this.tripUseCase.findAll();

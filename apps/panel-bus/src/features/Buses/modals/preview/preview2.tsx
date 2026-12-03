@@ -1,3 +1,4 @@
+import { sanitizeSvg } from "../../../../utils/sanitizeSvg";
 import type { LayoutFromApi } from "../LayoutConfigModal";
 
 export const LayoutPreview2: React.FC<{ layout: LayoutFromApi }> = ({ layout }) => {
@@ -7,7 +8,7 @@ export const LayoutPreview2: React.FC<{ layout: LayoutFromApi }> = ({ layout }) 
     // Modificar el SVG para que sea más grande
     const getScaledSvg = () => {
         const parser = new DOMParser();
-        const doc = parser.parseFromString(firstFloor.svgMarkup, 'image/svg+xml');
+        const doc = parser.parseFromString(sanitizeSvg(firstFloor.svgMarkup), 'image/svg+xml');
         const svg = doc.documentElement;
 
         // Eliminar width y height fijos si existen

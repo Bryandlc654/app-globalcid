@@ -1,3 +1,4 @@
+import { sanitizeSvg } from "../../../../utils/sanitizeSvg";
 import type { LayoutFromApi } from "../LayoutConfigModal";
 
 export const LayoutPreview1: React.FC<{ layout: LayoutFromApi }> = ({ layout }) => {
@@ -7,7 +8,7 @@ export const LayoutPreview1: React.FC<{ layout: LayoutFromApi }> = ({ layout }) 
     return (
         <div
             className="flex justify-center items-center"
-            dangerouslySetInnerHTML={{ __html: firstFloor.svgMarkup }}
+            dangerouslySetInnerHTML={{ __html: sanitizeSvg(firstFloor.svgMarkup) }}
         />
     );
 };

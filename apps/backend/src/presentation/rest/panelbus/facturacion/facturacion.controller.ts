@@ -1,5 +1,7 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { AdminAuthorized } from 'src/presentation/rest/common/decorators/admin/require-permission.decorator';
 import { GenerarComprobanteReservaDto } from 'src/aplication/dtos/panelbus/facturacion/factu.dto';
 import { ValidateRucDto } from 'src/aplication/dtos/panelbus/facturacion/validate-ruc.dto';
 import { CurrentAdminCompany } from 'src/common/decorators/current-admin-company.decorator';
@@ -18,6 +20,8 @@ export class FacturacionController {
         @Body() data: GenerarComprobanteReservaDto) {
         return this.facturacionService.enviarComprobante(admin.id, data);
     }
+    @AdminAuthorized('create_companies')
+    @Throttle({ default: { limit: 10, ttl: 60_000 } })
     @Post('validar-ruc')
     @ApiOperation({ summary: 'Valida un RUC y obtiene datos de la SUNAT' })
     async validarRuc(@Body() dto: ValidateRucDto) {

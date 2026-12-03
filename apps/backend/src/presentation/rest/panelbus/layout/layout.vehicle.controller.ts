@@ -11,6 +11,7 @@ import {
 import { CreateSvgLayoutDto } from 'src/aplication/dtos/panelbus/layout/layout.svg.dto';
 
 import { LayoutvehicleUseCase } from 'src/aplication/use-cases/panelbus/layout/layout.vehicle.use-case';
+import { AdminAuthorized } from 'src/presentation/rest/common/decorators/admin/require-permission.decorator';
 
 
 @ApiTags('Panel - Bus - Layout')
@@ -21,6 +22,10 @@ export class LayoutVehicleController {
         private readonly layoutUsecase: LayoutvehicleUseCase,
     ) { }
 
+    // Los layouts son un catálogo global: solo los crea un administrador.
+    // GET /layout y GET /layout/:id siguen públicos (son plantillas, sin datos
+    // de usuarios) porque los usan tanto la app como el Panel Bus.
+    @AdminAuthorized('update_settings')
     @Post()
     @ApiOperation({
         summary: 'Crear layout de vehículo',

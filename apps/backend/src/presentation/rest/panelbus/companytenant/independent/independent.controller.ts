@@ -1,7 +1,6 @@
 import {
     Body,
     Controller,
-    Get,
     Post,
     UseGuards,
 } from '@nestjs/common';
@@ -15,11 +14,6 @@ import { JwtGuard } from 'src/presentation/rest/common/guards/app/jwt.guard';
 @Controller('independent')
 export class IndependentController {
     constructor(private readonly independentUseCase: IndependentUseCase) { }
-
-    @Get()
-    async findAll() {
-        return 'Independent'
-    }
 
     @ApiBearerAuth('access-token')
     @UseGuards(JwtGuard)

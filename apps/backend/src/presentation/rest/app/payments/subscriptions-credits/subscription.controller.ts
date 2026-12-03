@@ -1,3 +1,4 @@
+import { MercadoPagoWebhookGuard } from 'src/presentation/rest/common/guards/mercadopago/mp-webhook-signature.guard';
 import { Body, Controller, Get, Post, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SubscriptionPaymentDto } from 'src/aplication/dtos/app/payments/mercadopago/create-subscription.dto';
@@ -24,6 +25,7 @@ export class SubscriptionOfCreditsController {
   }
 
   // payments.controller.ts
+  @UseGuards(MercadoPagoWebhookGuard)
   @Post('webhook')
   async webhook(@Body() subscriptionData: any) {
     // Llamada a tu UseCase que maneja suscripciones

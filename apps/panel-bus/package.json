@@ -24,6 +24,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "date-fns": "^4.3.0",
+    "dompurify": "^3.5.1",
     "fabric": "^7.4.0",
     "fabricjs-react": "^2.2.0",
     "firebase": "^12.11.0",

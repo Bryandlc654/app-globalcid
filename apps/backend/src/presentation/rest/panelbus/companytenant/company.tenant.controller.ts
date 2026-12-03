@@ -74,6 +74,8 @@ export class CompanyTenantController {
     return this.subjecttocompanyUseCase.seatsClient(accountId.id, busId);
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtGuard)
   @Get('seats/Clients/V2/:busId')
   async seatsClientV2(@Param('busId') busId: string) {
     return this.subjecttocompanyUseCase.seatsClientV2(busId);

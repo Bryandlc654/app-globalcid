@@ -66,16 +66,4 @@ export class MercadoPagoController {
         .json({ message: 'Error al conectar la cuenta', error: error.message });
     }
   }
-
-  @Get('pay-driver')
-  async payDriver(
-    @Query('driverId') driverId: string,
-    @Query('credits') credits: number,
-  ) {
-    const result = await this.mpUseCase.payDriver(driverId, credits);
-    return {
-      message: `Pago de ${credits} créditos realizado al driver ${driverId}`,
-      result,
-    };
-  }
 }

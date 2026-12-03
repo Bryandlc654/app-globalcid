@@ -71,25 +71,35 @@ export class PrismaSubscriptionRepository {
         if (!pendingSubscription) {
             throw new Error('No pending subscription found for this account.');
         }
-        const updatedSubscription = await prisma.subscription.update({
-            where: { id: pendingSubscription.id },
-            data: { status: 'ACCEPTED', paymentMethod: payment_type_id },
+        // Aceptación condicional y en transacción: si llegan dos webhooks a la
+        // vez, solo uno pasa de PENDING a ACCEPTED y crea la suscripción activa.
+        return prisma.$transaction(async (tx) => {
+            const accepted = await tx.subscription.updateMany({
+                where: { id: pendingSubscription.id, status: 'PENDING' },
+                data: { status: 'ACCEPTED', paymentMethod: payment_type_id },
+            });
+            if (accepted.count !== 1) {
+                throw new Error('La suscripción ya fue procesada.');
+            }
+            const updatedSubscription = await tx.subscription.findUniqueOrThrow({
+                where: { id: pendingSubscription.id },
+            });
+            const plan = await tx.subscriptionPlan.findFirst({
+                where: { id: updatedSubscription.subscriptionPlanId }
+            })
+            const tripcount = Number(plan?.tripsAllowed)
+            const accountSubscription = await tx.accountSubscription.create({
+                data: {
+                    accountId,
+                    subscriptionId: updatedSubscription.id,
+                    active: true,
+                    tripsRemaining: tripcount,
+                    startAt: date_created,
+                    endAt: next_payment_date
+                },
+            });
+            return { updatedSubscription, accountSubscription };
         });
-        const plan = await prisma.subscriptionPlan.findFirst({
-            where: { id: updatedSubscription.subscriptionPlanId }
-        })
-        const tripcount = Number(plan?.tripsAllowed)
-        const accountSubscription = await prisma.accountSubscription.create({
-            data: {
-                accountId,
-                subscriptionId: updatedSubscription.id,
-                active: true,
-                tripsRemaining: tripcount,
-                startAt: date_created,
-                endAt: next_payment_date
-            },
-        });
-        return { updatedSubscription, accountSubscription };
     }
 
     // Buscar por preapprovalId

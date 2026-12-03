@@ -1,3 +1,4 @@
+import { MercadoPagoWebhookGuard } from 'src/presentation/rest/common/guards/mercadopago/mp-webhook-signature.guard';
 import {
     Body,
     Controller,
@@ -34,6 +35,7 @@ export class PaymentsIndependentController {
         };
     }
     // payments.controller.ts
+    @UseGuards(MercadoPagoWebhookGuard)
     @Post('webhook')
     async webhook(@Body() paymentData: any) {
         console.log('Webhook recibido:', paymentData);

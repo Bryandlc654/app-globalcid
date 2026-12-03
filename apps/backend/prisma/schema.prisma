@@ -1147,6 +1147,9 @@ model Payment {
   planId       String? // plan comprado
   plan         CreditPlan? @relation(fields: [planId], references: [id])
   preferenceId String?     @unique
+  // Id del pago en Mercado Pago. Único: un mismo pago de MP no puede
+  // acreditar dos compras (los webhooks se reintentan).
+  mpPaymentId  String?     @unique
   credits      Int
   amount       Decimal     @db.Decimal(10, 2)
   status       String

@@ -1,3 +1,4 @@
+import { MercadoPagoWebhookGuard } from 'src/presentation/rest/common/guards/mercadopago/mp-webhook-signature.guard';
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
 import { ConfirmReservationDto } from 'src/aplication/dtos/CompanyTenant/companyTenant.use-case';
@@ -31,6 +32,7 @@ export class PaymentsCompanyController {
         };
     }
     // payments.controller.ts
+    @UseGuards(MercadoPagoWebhookGuard)
     @Post('webhook')
     async webhook(@Body() paymentData: any) {
         console.log('Webhook recibido pago por suscripcion:', paymentData);
@@ -40,14 +42,6 @@ export class PaymentsCompanyController {
 
 
 
-    @Post('test/webhook')
-    async testMRKPLACEwebhook(@Body() paymentData: any) {
-        console.log('Webhook recibido pago por comision:', paymentData);
-
-        await this.marketplaceUseCase.processNotification(paymentData);
-
-        return { status: 'ok' };
-    }
 
 
 

@@ -131,45 +131,4 @@ export class PaymentsIndependentUseCase {
       );
     }
   }
-
-  async payoutToDriver(
-    driver: string,
-    pasajeroId: string,
-    creditos: number,
-    reservationId: string,
-  ) {
-    // calcular monto en soles
-    const valorPorCredito = 2; // o sacarlo de tu config
-    const amount = creditos * valorPorCredito;
-
-    const conductor =
-      await this.prismaMercadoPagoRepository.getDriverMPAccount(driver);
-
-    // hacer payout usando SDK
-    if (!conductor) {
-      throw new Error(
-        `No se encontró la cuenta de MercadoPago para el conductor ${driver}`,
-      );
-    }
-
-    const mpClient = new MercadoPagoConfig({
-      accessToken: conductor.accessToken, // del conductor
-    });
-    const paymentClient = new Payment(mpClient);
-
-    const payment = await paymentClient.create({
-      body: {
-        transaction_amount: amount,
-        description: `Viaje ${reservationId}`,
-        payer: { email: 'test_user_2154494679021875321@testuser.com' },
-        payment_method_id: 'visa',
-        application_fee: 5, // lo que gana la plataforma
-      },
-    });
-
-    // aquí podrías descontar los créditos del pasajero en tu DB
-    /*     await this.paymentRepository.useCredits(pasajeroId, creditos); */
-
-    return payment;
-  }
 }

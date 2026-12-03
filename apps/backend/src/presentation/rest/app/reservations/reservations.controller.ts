@@ -21,10 +21,6 @@ import { JwtGuard } from 'src/presentation/rest/common/guards/app/jwt.guard';
 export class ReservationsController {
   constructor(private readonly reservationsUseCase: ReservationsUseCase) { }
 
-  @Get()
-  async findAll() {
-    return 'Reservations';
-  }
   @ApiBearerAuth('access-token')
   @UseGuards(JwtGuard)
   @Post()
