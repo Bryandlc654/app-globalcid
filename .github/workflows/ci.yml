@@ -96,6 +96,22 @@ jobs:
           CI: "1"
         run: pnpm exec expo export --platform android --output-dir /tmp/expo-export
 
+  audit:
+    name: Auditoría de dependencias
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Falla con avisos de severidad alta o crítica. Excepciones aceptadas y
+      # justificadas en package.json > pnpm.auditConfig.ignoreGhsas:
+      # decode-uri-component (via expo-router > query-string); la versión
+      # corregida es solo ESM y rompería query-string 7, que usa require().
+      - name: pnpm audit
+        run: pnpm audit --audit-level high
+
   docker:
     name: Docker (compose + imagen backend)
     runs-on: ubuntu-latest
