@@ -1,7 +1,7 @@
 // src/shared/firebase/firebase.service.ts
 import { Inject, Injectable } from '@nestjs/common';
 import * as admin from 'firebase-admin';
-import type { App } from 'firebase-admin/app';
+import { FIREBASE_ADMIN, FirebaseAdminAccessor } from 'src/infrastructure/firebase/firebase.provider';
 import { getMessaging, Message, BatchResponse } from 'firebase-admin/messaging';
 import { getAuth, DecodedIdToken } from 'firebase-admin/auth';
 
@@ -9,15 +9,15 @@ import { getAuth, DecodedIdToken } from 'firebase-admin/auth';
 @Injectable()
 export class FirebaseService {
     constructor(
-        @Inject('FIREBASE_ADMIN')
-        private readonly firebaseApp: App,
+        @Inject(FIREBASE_ADMIN)
+        private readonly firebase: FirebaseAdminAccessor,
     ) { }
     async sendNotificationToDevice(
         token: string,
         payload: Omit<Message, 'token'>,
     ) {
         try {
-            const response = await getMessaging(this.firebaseApp).send({
+            const response = await getMessaging(this.firebase.getApp()).send({
                 token,
                 ...payload,
             });
@@ -92,7 +92,7 @@ export class FirebaseService {
         payload: Omit<Message, 'token' | 'tokens'>,
     ): Promise<BatchResponse | null> {
         try {
-            const response = await getMessaging(this.firebaseApp)
+            const response = await getMessaging(this.firebase.getApp())
                 .sendEachForMulticast({
                     tokens,
                     ...payload,
@@ -132,7 +132,7 @@ export class FirebaseService {
         payload: Omit<Message, 'topic'>,
     ) {
         try {
-            const response = await getMessaging(this.firebaseApp).send({
+            const response = await getMessaging(this.firebase.getApp()).send({
                 topic,
                 ...payload,
             });
@@ -164,7 +164,7 @@ export class FirebaseService {
         idToken: string,
     ): Promise<DecodedIdToken> {
         try {
-            return await getAuth(this.firebaseApp)
+            return await getAuth(this.firebase.getApp())
                 .verifyIdToken(idToken);
         } catch (error) {
             console.error(

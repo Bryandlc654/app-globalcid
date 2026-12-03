@@ -1,3 +1,4 @@
+import { MP_ENV, requireMercadoPagoEnv } from 'src/config/env/mercadopago.config';
 import { PrismaPaymentRetryRepository } from "src/infrastructure/persistence/prisma/app/payments/Retry/PaymentRetry.repository";
 import { MarketplaceUseCase } from "../Marketplace/Marketplace.use-case";
 import MercadoPagoConfig, { Payment, Preference } from "mercadopago";
@@ -9,26 +10,27 @@ import { Injectable } from "@nestjs/common";
 import { Decimal } from "@prisma/client/runtime/client";
 @Injectable()
 export class PaymentRetryUseCase {
-    private readonly client: Preference;
-    private readonly paymentClient: Payment;
 
     constructor(
         private readonly paymentRetryRepository: PrismaPaymentRetryRepository,
         private readonly marketplaceUseCase: MarketplaceUseCase,
         private readonly configService: ConfigService,
         private readonly PaymentCompanyRepository: PrismaPaymentCompanyRepository,
-    ) {
-        const accessToken = this.configService.get<string>(
-            'TOKEN_ACCESS_SUB',
-        );
-        if (!accessToken) {
-            throw new Error('TOKEN_ACCESS_SUB not configured');
-        }
-        const mpClient = new MercadoPagoConfig({ accessToken });
-        this.client = new Preference(mpClient);
-        this.paymentClient = new Payment(mpClient);
+    ) { }
 
+    // El token se lee al usarse (ver PaymentCompanyUseCase).
+    private get mpConfig(): MercadoPagoConfig {
+        return new MercadoPagoConfig({
+            accessToken: requireMercadoPagoEnv(MP_ENV.SUBSCRIPTIONS_ACCESS_TOKEN),
+        });
+    }
 
+    private get client(): Preference {
+        return new Preference(this.mpConfig);
+    }
+
+    private get paymentClient(): Payment {
+        return new Payment(this.mpConfig);
     }
 
     async paymentRetry(accountId: string, id: string): Promise<any> {

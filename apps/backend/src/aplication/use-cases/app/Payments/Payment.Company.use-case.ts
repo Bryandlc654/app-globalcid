@@ -1,3 +1,4 @@
+import { MP_ENV, requireMercadoPagoEnv } from 'src/config/env/mercadopago.config';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Decimal } from '@prisma/client/runtime/client';
@@ -18,24 +19,28 @@ export interface PaymentInputCompany {
 }
 @Injectable()
 export class PaymentCompanyUseCase {
-    private readonly client: Preference;
-    private readonly paymentClient: Payment;
     constructor(
         private readonly PaymentCompanyRepository: PrismaPaymentCompanyRepository,
         private readonly prismaMercadoPagoRepository: PrismaMercadoPagoRepository,
         private readonly configService: ConfigService,
         private readonly subjecttocompanyUseCase: SubjectToCompanyUseCase,
         private readonly marketplaceUseCase: MarketplaceUseCase
-    ) {
-        const accessToken = this.configService.get<string>(
-            'TOKEN_ACCESS_SUB',
-        );
-        if (!accessToken) {
-            throw new Error('TOKEN_ACCESS_SUB not configured');
-        }
-        const mpClient = new MercadoPagoConfig({ accessToken });
-        this.client = new Preference(mpClient);
-        this.paymentClient = new Payment(mpClient);
+    ) { }
+
+    // El token se lee al usarse: la API arranca aunque los pagos a empresas
+    // no estén configurados y falla con un mensaje claro solo al usarlos.
+    private get mpConfig(): MercadoPagoConfig {
+        return new MercadoPagoConfig({
+            accessToken: requireMercadoPagoEnv(MP_ENV.SUBSCRIPTIONS_ACCESS_TOKEN),
+        });
+    }
+
+    private get client(): Preference {
+        return new Preference(this.mpConfig);
+    }
+
+    private get paymentClient(): Payment {
+        return new Payment(this.mpConfig);
     }
 
     async createPreference(userId: string, data: ConfirmReservationDto) {

@@ -8,11 +8,10 @@ import {
 import { Feature } from 'src/aplication/dtos/admin/bus-subscriptions-panel/features.dto';
 import { SubscriptionPlanBusesDto } from 'src/aplication/dtos/BusSubscriptionsPanel/SubscriptionPlanBusesDto';
 
+import { MP_ENV, requireMercadoPagoEnv } from 'src/config/env/mercadopago.config';
 import { PrismaBusSubscriptionsPanelRepository } from 'src/infrastructure/persistence/prisma/BusSubscriptionsPanel/BusSubscriptionsPanel.repository';
 @Injectable()
 export class BusSubscriptionsPanelUseCase {
-  private readonly client: PreApproval;
-  private readonly paymentClient: Payment;
   private webhookCache: Record<
     string,
     {
@@ -25,16 +24,21 @@ export class BusSubscriptionsPanelUseCase {
   constructor(
     private readonly BusSubscriptionsPanelRepository: PrismaBusSubscriptionsPanelRepository,
     private readonly configService: ConfigService,
-  ) {
-    const accessToken = this.configService.get<string>('TOKEN_ACCESS_SUB');
+  ) {}
 
-    if (!accessToken) {
-      throw new Error('MP_ACCESS_TOKEN not configured');
-    }
+  // El token se lee al usarse: la API arranca sin suscripciones configuradas.
+  private get mpConfig(): MercadoPagoConfig {
+    return new MercadoPagoConfig({
+      accessToken: requireMercadoPagoEnv(MP_ENV.SUBSCRIPTIONS_ACCESS_TOKEN),
+    });
+  }
 
-    const mpClient = new MercadoPagoConfig({ accessToken });
-    this.client = new PreApproval(mpClient);
-    this.paymentClient = new Payment(mpClient);
+  private get client(): PreApproval {
+    return new PreApproval(this.mpConfig);
+  }
+
+  private get paymentClient(): Payment {
+    return new Payment(this.mpConfig);
   }
 
   async findAllPlanBuses() {

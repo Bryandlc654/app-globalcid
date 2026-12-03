@@ -4,40 +4,15 @@ import {
     Injectable,
 } from '@nestjs/common';
 
-import * as crypto from 'crypto';
 import { PaymentType } from 'generated/prisma/client';
 import { prisma } from 'src/lib/prisma';
 import { decryptText } from 'src/utils/crypto.util';
-const ALGO = 'aes-256-gcm';
-const KEY = crypto.scryptSync(
-    process.env.MP_ENCRYPTION_KEY || 'supersecret',
-    'salt',
-    32,
-);
+import { decrypt, encrypt } from 'src/utils/companys/crypto-utils';
 
 
 @Injectable()
 export class PrismaOauthMercadoPagoRepository {
 
-    private encrypt(text: string): string {
-        const iv = crypto.randomBytes(16);
-        const cipher = crypto.createCipheriv(ALGO, KEY, iv);
-        const encrypted = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
-        const authTag = cipher.getAuthTag();
-        return `${iv.toString('hex')}:${encrypted.toString('hex')}:${authTag.toString('hex')}`;
-    }
-
-    private decrypt(encrypted: string): string {
-        const [ivHex, encryptedHex, authTagHex] = encrypted.split(':');
-        const iv = Buffer.from(ivHex, 'hex');
-        const encryptedText = Buffer.from(encryptedHex, 'hex');
-        const authTag = Buffer.from(authTagHex, 'hex');
-
-        const decipher = crypto.createDecipheriv(ALGO, KEY, iv);
-        decipher.setAuthTag(authTag);
-        const decrypted = Buffer.concat([decipher.update(encryptedText), decipher.final()]);
-        return decrypted.toString('utf8');
-    }
 
 
 
@@ -70,9 +45,9 @@ export class PrismaOauthMercadoPagoRepository {
         return account?.codeVerifier!;
     }
     async upsertDriverMPAccount(companyId: string, data: any) {
-        const encryptedAccessToken = this.encrypt(data.access_token);
-        const encryptedRefreshToken = this.encrypt(data.refresh_token);
-        const encryptedPublicKey = this.encrypt(data.public_key);
+        const encryptedAccessToken = encrypt(data.access_token);
+        const encryptedRefreshToken = encrypt(data.refresh_token);
+        const encryptedPublicKey = encrypt(data.public_key);
 
         return prisma.companyMPAccount.upsert({
             where: { companyId },

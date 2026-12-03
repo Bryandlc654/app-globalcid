@@ -777,7 +777,6 @@ export class PrismaSubjectToCompanyRepository
 
     const decryptedToken = decrypt(tokenRecord.accessToken)
 
-    console.log("dato decrytedToken", decryptedToken)
     return {
       id: tokenRecord.id,
       accessToken: decryptedToken,

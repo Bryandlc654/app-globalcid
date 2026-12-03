@@ -36,6 +36,8 @@ Puntos importantes:
 
 - `CORS_ORIGINS` (backend) es **obligatorio en producción**: lista de orígenes de los paneles separados por comas. Se usa para CORS, CSRF y WebSockets.
 - `JWT_SECRET` y `CSRF_SECRET` deben tener al menos 32 caracteres; `MASTER_KEY` son 32 bytes en hexadecimal.
+- `MP_ENCRYPTION_KEY` es **obligatoria en producción** (la API no arranca sin ella ni con el antiguo valor por defecto `supersecret`).
+- Las credenciales de terceros (Google, Firebase Admin, Mercado Pago) **no** hacen falta para arrancar: sin ellas solo falla, con un mensaje claro, la función que las usa. Útil para desarrollo y pruebas.
 - La app Android necesita `app/android/app/google-services.json` (se descarga de la consola de Firebase; no se versiona).
 
 ## Puesta en marcha local
@@ -67,6 +69,18 @@ En Windows, `iniciar-dev.ps1` hace `pnpm dev` y además levanta el túnel de Clo
 3. El usuario master del panel admin si defines `SEED_MASTER_EMAIL` y `SEED_MASTER_PASSWORD` (mínimo 12 caracteres) en `apps/backend/.env`.
 
 No carga datos de negocio (rutas, tarifas, planes, paquetes ni credenciales de pasarelas): se configuran desde el panel admin. Configura el SMTP: el panel admin usa el correo para verificación de inicio de sesión y recuperación de contraseña.
+
+### Clave de cifrado de Mercado Pago
+
+Las credenciales de las cuentas de Mercado Pago conectadas (empresas y conductores) se guardan cifradas con `MP_ENCRYPTION_KEY`. Si la cambias, o si el servidor funcionaba sin ella (los datos quedaron cifrados con `supersecret`), vuelve a cifrar los datos **después de un respaldo**:
+
+```bash
+cd apps/backend
+MP_ENCRYPTION_KEY_OLD=supersecret MP_ENCRYPTION_KEY=<clave-nueva> pnpm run mp:reencrypt             # simulación
+MP_ENCRYPTION_KEY_OLD=supersecret MP_ENCRYPTION_KEY=<clave-nueva> pnpm run mp:reencrypt -- --apply  # aplica
+```
+
+Es idempotente y transaccional. Los valores que no se pueden descifrar con ninguna de las dos claves se informan y no se tocan: esas cuentas deberán volver a conectarse.
 
 ## Comandos desde la raíz
 

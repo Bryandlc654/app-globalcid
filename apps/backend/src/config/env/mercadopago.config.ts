@@ -16,6 +16,8 @@ export const MP_ENV = {
   OAUTH_CLIENT_ID: 'MP_OAUTH_CLIENT_ID',
   /** Client secret de la aplicación OAuth. */
   OAUTH_CLIENT_SECRET: 'MP_OAUTH_CLIENT_SECRET',
+  /** Access token para suscripciones de empresas de buses y pagos de reservas a empresas. */
+  SUBSCRIPTIONS_ACCESS_TOKEN: 'TOKEN_ACCESS_SUB',
 } as const;
 
 export type MercadoPagoEnvKey = (typeof MP_ENV)[keyof typeof MP_ENV];

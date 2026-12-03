@@ -8,7 +8,7 @@ import { SystemModule } from './presentation/rest/system.module';
 import { ChatGatewayModule } from './presentation/websocket/chat/chat-gateway.module';
 import { PresenceModule } from './presentation/websocket/presence/presence.module';
 import { NotificationModule } from './presentation/sse/sse.notification.module';
-import { validateJwtEnvironment } from './config/env/jwt-secret.config';
+import { validateEnvironment } from './config/env/validate-environment';
 import { ObjectStorageModule } from './infrastructure/object-storage/object-storage.module';
 import { AssetLocatorInterceptor } from './infrastructure/object-storage/asset-locator.interceptor';
 
@@ -16,7 +16,7 @@ import { AssetLocatorInterceptor } from './infrastructure/object-storage/asset-l
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      validate: validateJwtEnvironment,
+      validate: validateEnvironment,
     }),
     ObjectStorageModule,
     AuthModule, SystemModule,
