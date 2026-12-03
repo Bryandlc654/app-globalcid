@@ -48,7 +48,9 @@ function AuthenticatedEntry({ entry }: { entry?: string }) {
                         // Permite ver documentos y observaciones, no entrar al panel.
                         setRedirectTo('/mod/config/Verification/VerificationScreen');
                     } else {
-                        Alert.alert(decision.title, decision.message);
+                        if (decision.type === 'alert') {
+                            Alert.alert(decision.title, decision.message);
+                        }
                         setRedirectTo(passengerRoute);
                     }
                     return;
