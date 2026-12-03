@@ -26,22 +26,18 @@ test("un registro pendiente continúa en el paso exacto del backend", () => {
   );
 });
 
-test("un registro completo pendiente espera aprobación", () => {
+test("un registro completo pendiente va a la pantalla de verificación", () => {
+  // Desde la pantalla de verificación el conductor ve sus documentos y
+  // observaciones mientras espera la aprobación.
   assert.deepEqual(
     getDriverModeDecision({ status: "Pending", step: "COMPLETED" }),
-    {
-      type: "alert",
-      title: "Cuenta pendiente",
-      message: "Tu cuenta aún está pendiente de aprobación.",
-    },
+    { type: "verification" },
   );
 });
 
-test("una cuenta rechazada conserva el mensaje existente", () => {
+test("una cuenta rechazada va a la pantalla de verificación", () => {
   assert.deepEqual(getDriverModeDecision({ status: "Rejected" }), {
-    type: "alert",
-    title: "Cuenta rechazada",
-    message: "Tu solicitud fue rechazada. Contacta soporte.",
+    type: "verification",
   });
 });
 

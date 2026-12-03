@@ -1,5 +1,5 @@
 const db = {
-  terminal: { findFirst: jest.fn(), count: jest.fn() },
+  terminal: { findFirst: jest.fn(), count: jest.fn(), findMany: jest.fn() },
   cashRegister: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
   userAssignment: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
   busAvailability: { create: jest.fn(), update: jest.fn(), findFirst: jest.fn() },
@@ -22,9 +22,12 @@ describe('Terminales inactivas o archivadas — nuevas relaciones', () => {
     jest.clearAllMocks();
     db.terminal.findFirst.mockResolvedValue(null);
     db.terminal.count.mockResolvedValue(0);
-    db.busAvailability.findFirst.mockResolvedValue({ busId: 'bus-1', routeId: 'ruta-1' });
+    db.terminal.findMany.mockResolvedValue([]);
+    db.busAvailability.findFirst.mockResolvedValue({
+      busId: 'bus-1', routeId: 'ruta-1', departureTerminalId: 'salida-anterior', arrivalTerminalId: 'llegada',
+    });
     db.bus.findFirst.mockResolvedValue({ id: 'bus-1' });
-    db.route.findFirst.mockResolvedValue({ id: 'ruta-1' });
+    db.route.findFirst.mockResolvedValue({ id: 'ruta-1', origin: 'Lima', destination: 'Ica' });
     db.reservationBus.count.mockResolvedValue(0);
   });
 
@@ -77,11 +80,27 @@ describe('Terminales inactivas o archivadas — nuevas relaciones', () => {
 
   it('valida nuevos IDs en la edición de viajes y limita la empresa', async () => {
     const repo = new PrismaBusesAvailableRepository();
-    db.terminal.count.mockResolvedValue(1);
+    db.terminal.count.mockResolvedValue(2);
+    db.terminal.findMany.mockResolvedValue([
+      { id: 'salida', province: 'Lima' },
+      { id: 'llegada', province: 'Ica' },
+    ]);
     await repo.busreditteservationavailable('actor', { departureTerminalId: 'salida' }, 'viaje');
+    // Se valida la terminal nueva junto con la que se conserva.
+    expect(db.terminal.count).toHaveBeenCalledWith({
+      where: { id: { in: ['salida', 'llegada'] }, companyTenantId: 'empresa-1', status: 'ACTIVE' },
+    });
     expect(db.busAvailability.update).toHaveBeenCalledWith({
       where: { id: 'viaje', companyTenantId: 'empresa-1' },
       data: { departureTerminalId: 'salida' },
     });
+  });
+
+  it('rechaza editar hacia una terminal inactiva', async () => {
+    const repo = new PrismaBusesAvailableRepository();
+    db.terminal.count.mockResolvedValue(1);
+    await expect(repo.busreditteservationavailable('actor', { departureTerminalId: 'salida' }, 'viaje'))
+      .rejects.toThrow(BadRequestException);
+    expect(db.busAvailability.update).not.toHaveBeenCalled();
   });
 });

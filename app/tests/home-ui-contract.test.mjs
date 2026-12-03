@@ -5,34 +5,37 @@ import test from "node:test";
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("el menú del Home usa el flujo real de cierre de sesión", () => {
-  const menu = read(
-    "features/home/components/header/HeaderSubContent.tsx",
-  );
+const HOME_TABS = [
+  "features/home/components/tabs/QuickReservations.tsx",
+  "features/home/components/tabs/ScheduledTrips.tsx",
+];
 
-  assert.match(menu, /useLogout\(\)/);
-  assert.match(menu, /onPress=\{postLogout\}/);
-  assert.doesNotMatch(menu, /console\.log\("Cerrar sesión"\)/);
+test("el cierre de sesión usa el flujo real y no un placeholder", () => {
+  // El header del Home ya no tiene menú: el cierre de sesión vive en Mi perfil.
+  const header = read("features/home/components/header/HeaderSubContent.tsx");
+  const account = read("features/profile/components/account/account.tsx");
+
+  assert.doesNotMatch(header, /console\.log\("Cerrar sesión"\)/);
+  assert.match(account, /useLogout\(\)/);
+  assert.match(account, /postLogout\(\)/);
 });
 
 test("las listas del Home usan identificadores estables", () => {
-  const quick = read("features/home/components/tabs/QuickReservations.tsx");
-  const scheduled = read("features/home/components/tabs/ScheduledTrips.tsx");
-
-  assert.match(quick, /keyExtractor=\{\(item\)\s*=>\s*item\.id\}/);
-  assert.match(scheduled, /keyExtractor=\{\(item\)\s*=>\s*item\.id\}/);
-  assert.doesNotMatch(quick, /index\.toString\(\)/);
-  assert.doesNotMatch(scheduled, /index\.toString\(\)/);
+  for (const path of HOME_TABS) {
+    const source = read(path);
+    assert.match(source, /key=\{item\.id\}/);
+    assert.doesNotMatch(source, /index\.toString\(\)/);
+    assert.doesNotMatch(source, /key=\{index\}/);
+  }
 });
 
 test("las pestañas distinguen carga y error de un resultado vacío", () => {
-  for (const path of [
-    "features/home/components/tabs/QuickReservations.tsx",
-    "features/home/components/tabs/ScheduledTrips.tsx",
-  ]) {
+  for (const path of HOME_TABS) {
     const source = read(path);
-    assert.match(source, /isLoading/);
-    assert.match(source, /error/);
-    assert.match(source, /errorMessage/);
+    assert.match(source, /isLoading\s*\?/);
+    assert.match(source, /error\s*\?/);
+    // Ante un error se ofrece reintentar en lugar de mostrar "sin resultados".
+    assert.match(source, /Reintentar/);
+    assert.match(source, /refetch\(\)/);
   }
 });

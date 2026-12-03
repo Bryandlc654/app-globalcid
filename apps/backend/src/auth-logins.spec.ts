@@ -18,6 +18,9 @@ import { PrismaLoginAdminRepository } from 'src/infrastructure/persistence/prism
 import { PrismaLoginRepository } from 'src/infrastructure/persistence/prisma/app/auth/login.repository';
 import { PrismaAuthDashboardBusRepository } from 'src/infrastructure/persistence/prisma/panelbus/dashboard-bus/Auth/Auth.DashboardBus.repository';
 import { prisma } from 'src/lib/prisma';
+import { ADMIN_SESSION_COOKIE } from 'src/config/auth/admin-session-cookie.config';
+import { BUS_SESSION_COOKIE } from 'src/utils/setAuthCookies/setAuthCookies';
+import { hashOpaqueSession } from 'src/utils/auth/opaque-session';
 
 jest.mock('src/lib/prisma', () => ({
   prisma: {
@@ -177,7 +180,7 @@ describe('logins controllers', () => {
     ).resolves.toEqual({ ok: true, message: 'Admin logged in' });
 
     expect(authUseCase.excute).toHaveBeenCalledWith(dto, '10.0.0.12', 'Admin Agent');
-    expect(res.cookie).toHaveBeenCalledWith('access_token', 'admin-token', {
+    expect(res.cookie).toHaveBeenCalledWith(ADMIN_SESSION_COOKIE, 'admin-token', {
       httpOnly: true,
       secure: false,
       sameSite: 'lax',
@@ -218,17 +221,19 @@ describe('logins controllers', () => {
     ).resolves.toEqual({ message: 'Admin logged in' });
 
     expect(authUseCase.excute).toHaveBeenCalledWith(dto, '10.0.0.13', 'Bus Agent');
-    expect(res.cookie).toHaveBeenCalledWith('access_token', 'bus-token', {
+    // Cookie host-only (sin domain compartido) para aislar las sesiones Admin y Bus.
+    expect(res.cookie).toHaveBeenCalledWith(BUS_SESSION_COOKIE, 'bus-token', {
       httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      domain: '.vynacode.com',
+      secure: false,
+      sameSite: 'lax',
+      path: '/',
       maxAge: TWO_HOURS,
     });
     expect(res.cookie).toHaveBeenCalledWith('userType', 'BUS', {
       httpOnly: false,
-      secure: true,
-      sameSite: 'none',
+      secure: false,
+      sameSite: 'lax',
+      path: '/',
       maxAge: TWO_HOURS,
     });
   });
@@ -890,7 +895,7 @@ describe('PrismaLoginAdminRepository', () => {
         'ip',
         'agent',
       ),
-    ).resolves.toEqual({ access_token: 'admin-token' });
+    ).resolves.toEqual({ access_token: expect.any(String) });
     expect(mockPrisma.staffAccount.update).toHaveBeenCalledWith({
       where: { id: 'staff-1' },
       data: {
@@ -906,7 +911,7 @@ describe('PrismaLoginAdminRepository', () => {
     expect(mockPrisma.staffSession.create).toHaveBeenCalled();
   });
 
-  it('retorna token y crea sesion larga cuando remember_session es true', async () => {
+  it('retorna token opaco y crea sesion larga cuando remember_session es true', async () => {
     mockPrisma.staffAccount.findUnique.mockResolvedValue({
       id: 'staff-1',
       email: 'admin@test.com',
@@ -914,36 +919,32 @@ describe('PrismaLoginAdminRepository', () => {
       status: 'Active',
     });
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+    const before = Date.now();
 
-    await expect(
-      repository.login(
-        {
-          email: 'admin@test.com',
-          password: 'Password123!',
-          remember_session: true,
-        },
-        'ip',
-        'agent',
-      ),
-    ).resolves.toEqual({ access_token: 'admin-token' });
-
-    expect(jwtService.sign).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 'staff-1',
+    const result = await repository.login(
+      {
         email: 'admin@test.com',
-        ip: 'ip',
-        userAgent: 'agent',
-      }),
-      { expiresIn: '20d', secret: process.env.JWT_SECRET },
+        password: 'Password123!',
+        remember_session: true,
+      },
+      'ip',
+      'agent',
     );
+
+    // La sesión es un token opaco aleatorio: el navegador recibe el token y la
+    // BD guarda solo su hash (no se firma un JWT).
+    expect(result.access_token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(jwtService.sign).not.toHaveBeenCalled();
     expect(mockPrisma.staffSession.create).toHaveBeenCalledWith({
       data: {
         account_id: 'staff-1',
-        session_token: 'admin-token',
+        session_token: hashOpaqueSession(result.access_token),
         expires_at: expect.any(Date),
         is_active: true,
       },
     });
+    const { expires_at } = mockPrisma.staffSession.create.mock.calls[0][0].data;
+    expect(expires_at.getTime() - before).toBeGreaterThanOrEqual(TWENTY_DAYS - 1000);
     expect(mockPrisma.staffLoginLog.create).toHaveBeenCalledWith({
       data: {
         account_id: 'staff-1',
@@ -1054,13 +1055,13 @@ describe('PrismaAuthDashboardBusRepository', () => {
     mockPrisma.companyUserSession.create.mockResolvedValue({});
   });
 
-  it('retorna token y tipo de empresa para credenciales validas de panel bus', async () => {
+  it('retorna token opaco y tipo de empresa para credenciales validas de panel bus', async () => {
     mockPrisma.companyUser.findUnique.mockResolvedValue({
       id: 'company-user-1',
       email: 'bus@test.com',
       password: 'hashed-password',
       isActive: true,
-      role: { name: 'Admin' },
+      role: { name: 'Admin', isActive: true, companyId: 'company-1' },
       company: {
         id: 'company-1',
         status: 'ACTIVE',
@@ -1069,37 +1070,56 @@ describe('PrismaAuthDashboardBusRepository', () => {
     });
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-    await expect(
-      repository.login(
-        {
-          email: 'bus@test.com',
-          password: 'Password123!',
-          remember_session: false,
-        },
-        'ip',
-        'agent',
-      ),
-    ).resolves.toEqual({ access_token: 'bus-token', type: 'BUS' });
-
-    expect(jwtService.sign).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 'company-user-1',
+    const result = await repository.login(
+      {
         email: 'bus@test.com',
-        role: 'Admin',
-        type: 'BUS',
-        ip: 'ip',
-        userAgent: 'agent',
-      }),
-      { expiresIn: '2h', secret: process.env.JWT_SECRET },
+        password: 'Password123!',
+        remember_session: false,
+      },
+      'ip',
+      'agent',
     );
+
+    expect(result).toEqual({ access_token: expect.any(String), type: 'BUS' });
+    expect(result.access_token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(jwtService.sign).not.toHaveBeenCalled();
+    expect(mockPrisma.companyUserSession.updateMany).toHaveBeenCalledWith({
+      where: { companyUserId: 'company-user-1', isActive: true },
+      data: { isActive: false },
+    });
     expect(mockPrisma.companyUserSession.create).toHaveBeenCalledWith({
       data: {
         companyUserId: 'company-user-1',
-        token: 'bus-token',
+        token: hashOpaqueSession(result.access_token),
         expiresAt: expect.any(Date),
         isActive: true,
       },
     });
+  });
+
+  it('rechaza el login de panel bus si el rol esta desactivado o es de otra empresa', async () => {
+    for (const role of [
+      { name: 'Admin', isActive: false, companyId: 'company-1' },
+      { name: 'Admin', isActive: true, companyId: 'otra-empresa' },
+    ]) {
+      mockPrisma.companyUser.findUnique.mockResolvedValue({
+        id: 'company-user-1',
+        email: 'bus@test.com',
+        password: 'hashed-password',
+        isActive: true,
+        role,
+        company: { id: 'company-1', status: 'ACTIVE', type: 'BUS' },
+      });
+
+      await expect(
+        repository.login(
+          { email: 'bus@test.com', password: 'Password123!', remember_session: false },
+          'ip',
+          'agent',
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    expect(mockPrisma.companyUserSession.create).not.toHaveBeenCalled();
   });
 
   it('retorna UnauthorizedException cuando el correo de panel bus no existe', async () => {

@@ -17,20 +17,23 @@ test("el layout respeta la barra de estado oculta configurada", () => {
   assert.match(source, /<StatusBar\s+hidden\s*\/>/);
 });
 
-test("el CustomAlert consume el contexto que realmente lo envuelve", () => {
-  assert.match(
-    source,
-    /useWalletValidation[\s\S]*from "@\/context\/WalletValidationContext"/,
-  );
+test("el layout no usa el hook de wallet fuera de su provider", () => {
+  // La alerta global de wallet se retiró del layout. Si se vuelve a montar,
+  // debe usar el contexto y quedar dentro de su provider.
   assert.doesNotMatch(
     source,
     /features\/user\/hooks\/wallet\/usevalidWallet/,
   );
-  assert.match(source, /function WalletAlert\(\)/);
-  assert.match(
-    source,
-    /<WalletValidationProvider>[\s\S]*<WalletAlert\s*\/>[\s\S]*<\/WalletValidationProvider>/,
-  );
+  if (/useWalletValidation/.test(source)) {
+    assert.match(
+      source,
+      /useWalletValidation[\s\S]*from "@\/context\/WalletValidationContext"/,
+    );
+    assert.match(
+      source,
+      /<WalletValidationProvider>[\s\S]*<WalletAlert\s*\/>[\s\S]*<\/WalletValidationProvider>/,
+    );
+  }
 });
 
 test("Expo Router no se inicializa por segunda vez desde el layout", () => {

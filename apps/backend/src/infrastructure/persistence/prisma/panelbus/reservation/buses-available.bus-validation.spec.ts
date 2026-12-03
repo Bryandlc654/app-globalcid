@@ -1,7 +1,7 @@
 const db = {
   bus: { findFirst: jest.fn() },
   route: { findFirst: jest.fn() },
-  terminal: { count: jest.fn() },
+  terminal: { count: jest.fn(), findMany: jest.fn() },
   busAvailability: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
   reservationBus: { count: jest.fn() },
 };
@@ -24,9 +24,16 @@ describe('Programacion de buses — pertenencia y estado', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     db.bus.findFirst.mockResolvedValue({ id: 'bus-a' });
-    db.route.findFirst.mockResolvedValue({ id: 'ruta-a' });
+    // La ruta Lima → Ica y terminales activas ubicadas en esas provincias.
+    db.route.findFirst.mockResolvedValue({ id: 'ruta-a', origin: 'Lima', destination: 'Ica' });
     db.terminal.count.mockResolvedValue(2);
-    db.busAvailability.findFirst.mockResolvedValue({ busId: 'bus-a', routeId: 'ruta-a' });
+    db.terminal.findMany.mockResolvedValue([
+      { id: 'salida', province: 'Lima' },
+      { id: 'llegada', province: 'Ica' },
+    ]);
+    db.busAvailability.findFirst.mockResolvedValue({
+      busId: 'bus-a', routeId: 'ruta-a', departureTerminalId: 'salida', arrivalTerminalId: 'llegada',
+    });
     db.reservationBus.count.mockResolvedValue(0);
   });
 
@@ -57,6 +64,16 @@ describe('Programacion de buses — pertenencia y estado', () => {
         busId: 'bus-a', routeId: 'ruta-a', companyTenantId: 'empresa-a',
       }),
     });
+  });
+
+  it('niega terminales que no corresponden al origen o destino de la ruta', async () => {
+    db.terminal.findMany.mockResolvedValue([
+      { id: 'salida', province: 'Pisco' },
+      { id: 'llegada', province: 'Ica' },
+    ]);
+    await expect(repo.busrecreateservationavailable('actor', createDto))
+      .rejects.toThrow('La terminal de salida no corresponde al origen Lima');
+    expect(db.busAvailability.create).not.toHaveBeenCalled();
   });
 
   it('no edita programaciones ajenas', async () => {

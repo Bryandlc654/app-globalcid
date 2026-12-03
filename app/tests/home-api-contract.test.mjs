@@ -54,8 +54,12 @@ test("las rutas rápidas y programadas usan los valores aceptados por el backend
 
 test("el refresco WebSocket solicitado por el Home tiene un receptor backend", () => {
   const availability = read("features/home/hooks/useAvailableVehicles.tsx");
+  // El backend vive en el mismo monorepo (apps/backend).
   const gateway = readFileSync(
-    "C:\\Users\\fflor\\Desktop\\NextBoost\\AppReservas\\app-reservas-backend\\src\\presentation\\websocket\\presence\\presence.gateway.ts",
+    new URL(
+      "../../apps/backend/src/presentation/websocket/presence/presence.gateway.ts",
+      import.meta.url,
+    ),
     "utf8",
   );
 
