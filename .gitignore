@@ -1,0 +1,105 @@
+# =========================================================
+#  GLOBALCID — .gitignore
+# =========================================================
+
+# ---------- Dependencias y artefactos de build ----------
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.pnpm-store/
+**/*.tsbuildinfo
+**/.expo/
+**/.expo-shared/
+**/web-build/
+**/.turbo/
+**/.vite/
+
+# ---------- Variables de entorno y credenciales ----------
+**/.env
+**/.env.*
+!**/.env.example
+# Archivos de entorno sin punto ("env") con credenciales reales
+**/env
+!**/env/
+**/*firebase-adminsdk*.json
+**/service-account*.json
+**/google-services*.json
+**/GoogleService-Info*.plist
+**/credentials*.json
+**/secrets*.json
+**/*.secret
+**/*.key
+**/*.crt
+**/*.cer
+**/*.pem
+**/*.p8
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+# Excepción: clave de depuración estándar de React Native (la necesita build.gradle en debug)
+!app/android/app/debug.keystore
+**/*.mobileprovision
+
+# ---------- Bases de datos, volcados y respaldos ----------
+**/*.sql
+!apps/backend/prisma/migrations/**/*.sql
+**/*.dump
+**/*.backup
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+/database/
+**/backup/
+**/backups/
+/diagnosticos/
+
+# ---------- Comprimidos y binarios de distribución ----------
+**/*.zip
+**/*.rar
+**/*.7z
+**/*.tar
+**/*.tar.gz
+**/*.tgz
+**/*.apk
+**/*.aab
+**/*.ipa
+
+# ---------- Documentación, notas y archivos de texto sueltos ----------
+**/*.md
+# Se conservan solo los README de cada proyecto
+!README.md
+!app/README.md
+!apps/*/README.md
+**/*.txt
+**/*.bak
+**/*.old
+**/*.orig
+**/*.patch
+**/*.diff
+**/.superpowers/
+**/docs/superpowers/
+
+# ---------- Archivos subidos, temporales y logs ----------
+**/uploads/
+**/tmp/
+**/temp/
+**/*.log
+**/*.tmp
+**/*.swp
+apps/backend/testing/**/result_*
+apps/backend/SVGS/
+apps/backend/TAX.HTML
+
+# ---------- Scripts sueltos y carpetas locales ----------
+/scripts/
+/packages/
+/perms.py
+
+# ---------- Sistema operativo e IDE ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.iml
