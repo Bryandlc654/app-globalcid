@@ -1,0 +1,10 @@
+# Scripts que se ejecutan en Linux (EAS, Docker, CI): siempre LF, aunque
+# Git en Windows tenga core.autocrlf=true. Con CRLF, gradlew falla con
+# "$'\r': command not found".
+*.sh            text eol=lf
+gradlew         text eol=lf
+Dockerfile      text eol=lf
+*.Dockerfile    text eol=lf
+# Scripts de Windows
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
