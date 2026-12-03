@@ -41,7 +41,7 @@ jobs:
         continue-on-error: true
         run: pnpm --dir apps/backend exec eslint "src/**/*.ts"
       - name: Tests unitarios
-        run: pnpm --dir apps/backend run test -- --runInBand
+        run: pnpm --dir apps/backend exec jest --runInBand
       - name: Build
         run: pnpm --dir apps/backend run build
 
