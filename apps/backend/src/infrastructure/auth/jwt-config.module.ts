@@ -12,10 +12,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         return {
           secret: configService.getOrThrow<string>('JWT_SECRET'),
           signOptions: {
+            // 24 h por defecto (mismo valor que .env.example).
             expiresIn: Number(
-              configService.getOrThrow<string>(
-                'ACCESS_TOKEN_VALIDITY_DURATION_IN_SEC',
-              ),
+              configService.get<string>('ACCESS_TOKEN_VALIDITY_DURATION_IN_SEC') ?? 86400,
             ),
           },
         };

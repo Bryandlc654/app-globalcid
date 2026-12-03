@@ -130,9 +130,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     async handleConnection(client: Socket) {
         try {
             const token =
+                // Nunca desde la query string: quedaría en logs de proxies.
                 client.handshake.auth?.token ||
-                client.handshake.headers['authorization']?.split(' ')[1] ||
-                (client.handshake.query?.token as string);
+                client.handshake.headers['authorization']?.split(' ')[1];
 
             if (!token) {
                 console.log('❌ No token');

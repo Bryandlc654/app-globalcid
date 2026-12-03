@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiBody, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { LoginDto } from 'src/aplication/dtos/panelbus/dashboard-bus/auth/login.dto';
 
 import { JwtService } from '@nestjs/jwt';
@@ -16,6 +17,7 @@ export class AuthDashboardBusController {
     private readonly jwtService: JwtService,
     private readonly authDashboardBusUseCase: AuthDashboardBusUseCase,
   ) { }
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('admin')
   @ApiBody({ type: LoginDto })
   async loginadmin(@Req() req: Request, @Res() res: Response, @Body() logindto: LoginDto) {

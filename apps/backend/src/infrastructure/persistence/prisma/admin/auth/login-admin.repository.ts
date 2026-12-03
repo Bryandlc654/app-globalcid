@@ -246,7 +246,6 @@ export class PrismaLoginAdminRepository implements LoginRepository {
 
     try {
       const emailss = await this.emailRepository.sendLoginVerificationCode(email, code, ipAddress, userAgent);
-      console.log(`Código de verificación de login enviado para la cuenta ${accountId}, email: ${emailss}`);
 
     } catch (error) {
       console.error(

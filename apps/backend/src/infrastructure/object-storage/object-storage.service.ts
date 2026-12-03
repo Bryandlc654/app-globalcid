@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -66,6 +67,11 @@ export class ObjectStorageService {
         secretAccessKey: this.settings.secretKey,
       },
     });
+  }
+
+  /** Comprueba que el almacenamiento responde y que el bucket público existe. */
+  async ping(): Promise<void> {
+    await this.client.send(new HeadBucketCommand({ Bucket: this.settings.publicBucket }));
   }
 
   async putObject(input: PutStorageObjectInput): Promise<string> {

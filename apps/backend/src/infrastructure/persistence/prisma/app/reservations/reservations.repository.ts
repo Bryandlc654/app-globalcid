@@ -337,10 +337,7 @@ export class PrismaReservationsRepository implements ReservationsRepository {
           passengerId: user.user.users[0]?.id,
         },
       });
-      console.log(
-        'Notificación enviada correctamente al conductor',
-        tokenFcmDriver,
-      );
+
     }
 
     /* response de la reservación */

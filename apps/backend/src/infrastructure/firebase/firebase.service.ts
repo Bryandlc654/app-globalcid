@@ -22,7 +22,6 @@ export class FirebaseService {
                 ...payload,
             });
 
-            console.log('Notificación enviada correctamente al dispositivo', token);
 
             return response;
         } catch (error: any) {
@@ -35,7 +34,6 @@ export class FirebaseService {
                 error?.code ===
                 'messaging/registration-token-not-registered'
             ) {
-                console.log(`Token inválido, eliminar de DB: ${token}`);
             }
 
             return null;
@@ -50,7 +48,6 @@ export class FirebaseService {
                     token,
                     ...payload,
                 });
-                console.log('Notificación enviada correctamente al dispositivo', token);
                 return response;
             } catch (error: any) {
                 // Solo logueamos, no lanzamos excepción
@@ -61,7 +58,6 @@ export class FirebaseService {
     
                 // Opcional: si el token no está registrado, podrías borrarlo de la DB
                 if (error.code === 'messaging/registration-token-not-registered') {
-                    console.log(`Token inválido, eliminar de DB: ${token}`);
                     // await this.userRepository.removeDeviceToken(token);
                 }
     
@@ -79,7 +75,6 @@ export class FirebaseService {
                     tokens,
                     ...payload,
                 });
-                console.log(`📢 Notificación enviada a ${tokens.length} dispositivos`, response);
                 return response;
             } catch (error) {
                 console.error('❌ Error al enviar notificación a múltiples dispositivos:', error);
@@ -98,10 +93,7 @@ export class FirebaseService {
                     ...payload,
                 });
 
-            console.log(
-                `📢 Notificación enviada a ${tokens.length} dispositivos`,
-                response,
-            );
+
 
             return response;
         } catch (error) {

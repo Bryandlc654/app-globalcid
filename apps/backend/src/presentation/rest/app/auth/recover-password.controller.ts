@@ -41,6 +41,7 @@ export class RecoverPasswordController {
 
   @ApiBearerAuth('access-token')
   @UseGuards(JwtGuard)
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
   @Patch('change-password')
   @ApiBody({ type: ChangePasswordDto })
   changePassword(

@@ -553,7 +553,6 @@ export class PrismaRegisterDriverAccountRepository {
       },
     });
 
-    console.log('driver data', account);
     const driver = await prisma.driverProfile.findFirst({
       where: { userId: account?.id },
     });

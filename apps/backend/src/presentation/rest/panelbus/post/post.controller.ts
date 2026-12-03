@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PostUseCase } from 'src/aplication/use-cases/panelbus/CompanyTenant/post/post.use-case';
 import { CurrentAdminCompany } from 'src/common/decorators/current-admin-company.decorator';
@@ -136,6 +137,7 @@ export class PostController {
 
   // En PostController, agrega este método
   @UseGuards(AdmincompanyTenantJwtGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('login')
   @ApiOperation({ summary: 'Login para acceder a la API de facturación' })
   @ApiBody({ type: LoginFactDto })

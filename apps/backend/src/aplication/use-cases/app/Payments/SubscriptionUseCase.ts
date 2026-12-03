@@ -1,3 +1,4 @@
+import { MpWebhookNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import MercadoPagoConfig, { Payment, PreApproval } from 'mercadopago';
@@ -79,7 +80,7 @@ export class SubscriptionUseCase {
         };
     }
 
-    async handleWebhook(subscriptionData: any) {
+    async handleWebhook(subscriptionData: MpWebhookNotification) {
         if (!subscriptionData) return;
 
         const { type, data } = subscriptionData;

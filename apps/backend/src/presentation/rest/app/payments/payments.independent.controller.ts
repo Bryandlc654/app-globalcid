@@ -1,3 +1,4 @@
+import { MpWebhookBody, parseMpNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { MercadoPagoWebhookGuard } from 'src/presentation/rest/common/guards/mercadopago/mp-webhook-signature.guard';
 import {
     Body,
@@ -37,8 +38,10 @@ export class PaymentsIndependentController {
     // payments.controller.ts
     @UseGuards(MercadoPagoWebhookGuard)
     @Post('webhook')
-    async webhook(@Body() paymentData: any) {
-        console.log('Webhook recibido:', paymentData);
+    async webhook(@Body() body: MpWebhookBody) {
+        const paymentData = parseMpNotification(body);
+        // Cuerpo sin type/data.id válidos: se confirma (200) para que MP no reintente.
+        if (!paymentData) return { status: 'ignored' };
         await this.paymentsIndependentUseCase.handleWebhook(paymentData);
         return { status: 'ok' };
     }

@@ -88,7 +88,6 @@ export class MecadoPagoUseCase {
         console.log('--- MercadoPago Callback ---');
         console.log('ID del usuario (state):', state);
         console.log('Código recibido (code):', code);
-        console.log('Code verifier:', codeVerifier);
         const credentials = await this.prismaMercadoPagoRepository.getPaymentGateway("CONNECT_ACCOUNT")
         const clientId = credentials?.mpClientIdProd
         const clientSecret = credentials?.mpClientSecretProd
@@ -119,7 +118,6 @@ export class MecadoPagoUseCase {
             await this.prismaMercadoPagoRepository.upsertDriverMPAccount(state, resp.data);
 
             const { access_token, refresh_token, user_id } = resp.data;
-            console.log('Tokens obtenidos:', { access_token, refresh_token, user_id });
 
             return resp.data;
         } catch (error: any) {

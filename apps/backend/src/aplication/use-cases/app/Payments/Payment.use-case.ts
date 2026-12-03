@@ -1,3 +1,4 @@
+import { MpWebhookNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { Injectable } from '@nestjs/common';
 import {
   PaymentInput,
@@ -93,7 +94,7 @@ export class PaymentUseCase {
     return response;
   }
 
-  async handleWebhook(paymentData: any) {
+  async handleWebhook(paymentData: MpWebhookNotification) {
     if (!paymentData || paymentData.type !== 'payment') return;
     // id que manda el webhook
     const paymentId = paymentData.data.id;
@@ -102,7 +103,6 @@ export class PaymentUseCase {
     // aquí ya tienes el estado
     const status = payment.status; // approved | pending | rejected | etc
     const quantity = new Decimal(payment.transaction_amount || '');
-    console.log('payment data axuliar', payment);
     const externalPaymentId = payment.external_reference;
 
     if (status === 'approved') {

@@ -1,3 +1,4 @@
+import { MpWebhookNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Decimal } from "@prisma/client/runtime/client";
 
@@ -86,8 +87,7 @@ export class MarketplaceUseCase {
     /**
      * Procesar el pago (Webhook)
      */
-    async processNotification(paymentData: any) {
-        console.log("datos del webhook recibidos", paymentData)
+    async processNotification(paymentData: MpWebhookNotification) {
         if (!paymentData || paymentData.type !== 'payment') return;
         // id que manda el webhook
         const paymentId = paymentData.data.id;
@@ -96,7 +96,6 @@ export class MarketplaceUseCase {
         // aquí ya tienes el estado
         const status = payment.status; // approved | pending | rejected | etc
         const quantity = new Decimal(payment.transaction_amount || '');
-        console.log('payment data axuliar', payment);
         const externalPaymentId = payment.external_reference;
 
         if (status === 'approved') {

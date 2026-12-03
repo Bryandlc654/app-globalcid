@@ -723,7 +723,6 @@ export class PrismaSubjectToCompanyRepository
         }
       }
     })
-    console.log("company selecionada por el bus basado en la pertenecia de la company", company)
     const subscriptionId = company?.subscriptions[0].id
     console.log("subscriptionId", subscriptionId)
     const plan = await prisma.subscriptionPayment.findUnique({

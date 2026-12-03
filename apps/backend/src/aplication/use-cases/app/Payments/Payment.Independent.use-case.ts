@@ -1,3 +1,4 @@
+import { MpWebhookNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { ConfigService } from '@nestjs/config';
 import MercadoPagoConfig, { Payment, Preference } from 'mercadopago';
 import { IndependentReservationDto } from 'src/aplication/dtos/CompanyTenant/independent/independent.use-case';
@@ -98,7 +99,7 @@ export class PaymentsIndependentUseCase {
     return response;
   }
 
-  async handleWebhook(paymentData: any) {
+  async handleWebhook(paymentData: MpWebhookNotification) {
     if (!paymentData || paymentData.type !== 'payment') return;
     // id que manda el webhook
     const paymentId = paymentData.data.id;
@@ -107,7 +108,6 @@ export class PaymentsIndependentUseCase {
     // aquí ya tienes el estado
     const status = payment.status; // approved | pending | rejected | etc
     const quantity = new Decimal(payment.transaction_amount || '');
-    console.log('payment data axuliar', payment);
     const externalPaymentId = payment.external_reference;
 
     if (status === 'approved') {

@@ -1,5 +1,6 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { RegisterDto } from 'src/aplication/dtos/app/auth/register.dto';
 import { RegisterUseCase } from 'src/aplication/use-cases/app/auth/register.use-case';
@@ -19,6 +20,7 @@ export class RegisterDriverController {
 
   @ApiOperation({ summary: 'Crear cuenta de usuario para el conductor 1step' })
   @ApiBody({ type: RegisterDto })
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post('create/user')
   async createuser(@Body() data: RegisterDto) {
     return this.registerUseCase.execute(data);

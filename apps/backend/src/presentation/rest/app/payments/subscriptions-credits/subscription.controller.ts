@@ -1,3 +1,4 @@
+import { MpWebhookBody, parseMpNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { MercadoPagoWebhookGuard } from 'src/presentation/rest/common/guards/mercadopago/mp-webhook-signature.guard';
 import { Body, Controller, Get, Post, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -27,7 +28,10 @@ export class SubscriptionOfCreditsController {
   // payments.controller.ts
   @UseGuards(MercadoPagoWebhookGuard)
   @Post('webhook')
-  async webhook(@Body() subscriptionData: any) {
+  async webhook(@Body() body: MpWebhookBody) {
+        const subscriptionData = parseMpNotification(body);
+        // Cuerpo sin type/data.id válidos: se confirma (200) para que MP no reintente.
+        if (!subscriptionData) return { status: 'ignored' };
     // Llamada a tu UseCase que maneja suscripciones
     await this.subUseCase.handleWebhook(subscriptionData);
 

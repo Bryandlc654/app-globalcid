@@ -64,6 +64,7 @@ export class UsersController {
     return this.usersUseCase.update_me(admin.id, data);
   }
   @UseGuards(AdmincompanyTenantJwtGuard)
+  @Throttle({ default: { limit: 3, ttl: 15 * 60_000 } })
   @Post('reset/password')
   async resetPassword(@CurrentAdminCompany() admin: any) {
     return this.usersUseCase.resetPassword(admin.id);
@@ -80,6 +81,7 @@ export class UsersController {
   }
 
   @UseGuards(AdmincompanyTenantJwtGuard)
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
   @Post('validations/password/')
   async validationsPassword(@CurrentAdminCompany() admin: any, @Body() data: ChangePassword) {
     return this.usersUseCase.validationsPassword(admin.id, data);

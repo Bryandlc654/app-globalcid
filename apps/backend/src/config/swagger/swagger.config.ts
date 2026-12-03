@@ -1,7 +1,19 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
+import { resolveSwaggerAccess, swaggerBasicAuth } from './swagger-access';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
-export function setupSwagger(app: INestApplication) {
+export function setupSwagger(app: INestApplication, env: NodeJS.ProcessEnv = process.env) {
+    const access = resolveSwaggerAccess(env);
+    if (!access.enabled) {
+        new Logger('Swagger').log(`/api-docs desactivado (${access.reason}).`);
+        return;
+    }
+    if (access.basicAuth) {
+        const guard = swaggerBasicAuth(access.basicAuth);
+        app.use('/api-docs', guard);
+        app.use('/api-docs-json', guard);
+    }
+
     const config = new DocumentBuilder()
         .setTitle('Sistema de Reservas de Viajes - Backend API')
         .setDescription(

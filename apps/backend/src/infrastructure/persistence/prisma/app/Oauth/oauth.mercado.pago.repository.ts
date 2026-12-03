@@ -41,7 +41,6 @@ export class PrismaOauthMercadoPagoRepository {
             where: { companyId },
             select: { codeVerifier: true },
         });
-        console.log("codeVerifier", account?.codeVerifier)
         return account?.codeVerifier!;
     }
     async upsertDriverMPAccount(companyId: string, data: any) {

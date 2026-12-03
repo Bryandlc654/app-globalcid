@@ -2,13 +2,19 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 
-export function setupStaticAssets(app: NestExpressApplication): void {
+export function setupStaticAssets(
+  app: NestExpressApplication,
+  env: NodeJS.ProcessEnv = process.env,
+): void {
   // Sirve archivos estáticos del frontend/public (build)
   app.useStaticAssets(join(__dirname, '..', '..', '..', 'public'));
 
-  // Sirve los archivos subidos por los usuarios
-  // Disco: <cwd>/uploads/local/Files/default/default.png
-  // URL:   /uploads/local/Files/default/default.png
+  // Archivos subidos ANTES de la migración a MinIO (uploads/local y
+  // uploads/Files). Ahí hay documentos de identidad, así que solo se publican
+  // con LEGACY_UPLOADS_ENABLED=true, como puente hasta ejecutar
+  // `pnpm --dir apps/backend run migrate:minio:apply`.
+  if (env.LEGACY_UPLOADS_ENABLED?.trim().toLowerCase() !== 'true') return;
+
   app.useStaticAssets(join(process.cwd(), 'uploads', 'local'), {
     prefix: '/uploads/local',
   });

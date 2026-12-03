@@ -10,6 +10,7 @@ import { PresenceModule } from './presentation/websocket/presence/presence.modul
 import { NotificationModule } from './presentation/sse/sse.notification.module';
 import { validateEnvironment } from './config/env/validate-environment';
 import { ObjectStorageModule } from './infrastructure/object-storage/object-storage.module';
+import { HealthModule } from './presentation/rest/health/health.module';
 import { AssetLocatorInterceptor } from './infrastructure/object-storage/asset-locator.interceptor';
 
 @Module({
@@ -19,6 +20,7 @@ import { AssetLocatorInterceptor } from './infrastructure/object-storage/asset-l
       validate: validateEnvironment,
     }),
     ObjectStorageModule,
+    HealthModule,
     AuthModule, SystemModule,
     PresenceModule, NotificationModule,
     ChatGatewayModule,

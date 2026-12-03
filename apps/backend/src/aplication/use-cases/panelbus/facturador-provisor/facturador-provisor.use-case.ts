@@ -130,7 +130,6 @@ export class FacturadorprovisorUseCase {
         error: data,
       };
 
-      console.log('error de respuesta de api key ', JSON.stringify(errorToShow));
     }
     const panel = api.baseurl.replace(/\/api\/external\/?$/, '/');
     return {

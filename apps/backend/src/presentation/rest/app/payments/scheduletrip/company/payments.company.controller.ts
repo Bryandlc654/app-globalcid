@@ -1,3 +1,4 @@
+import { MpWebhookBody, parseMpNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { MercadoPagoWebhookGuard } from 'src/presentation/rest/common/guards/mercadopago/mp-webhook-signature.guard';
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
@@ -26,7 +27,6 @@ export class PaymentsCompanyController {
         console.log("data recibida", data)
         const preferenceResponse =
             await this.paymentsCompanyUseCase.createPreference(account.id, data);
-        console.log("preferenceResponse", preferenceResponse.init_point,)
         return {
             checkoutUrl: preferenceResponse.init_point,
         };
@@ -34,8 +34,10 @@ export class PaymentsCompanyController {
     // payments.controller.ts
     @UseGuards(MercadoPagoWebhookGuard)
     @Post('webhook')
-    async webhook(@Body() paymentData: any) {
-        console.log('Webhook recibido pago por suscripcion:', paymentData);
+    async webhook(@Body() body: MpWebhookBody) {
+        const paymentData = parseMpNotification(body);
+        // Cuerpo sin type/data.id válidos: se confirma (200) para que MP no reintente.
+        if (!paymentData) return { status: 'ignored' };
         await this.paymentsCompanyUseCase.handleWebhook(paymentData);
         return { status: 'ok' };
     }

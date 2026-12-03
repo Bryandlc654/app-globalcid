@@ -1,3 +1,4 @@
+import { MpWebhookNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import MercadoPagoConfig, { Payment, PreApproval } from 'mercadopago';
@@ -157,7 +158,7 @@ export class BusSubscriptionsPanelUseCase {
     };
   }
 
-  async handleWebhook(subscriptionData: any) {
+  async handleWebhook(subscriptionData: MpWebhookNotification) {
     if (!subscriptionData) return;
 
     const { type, data } = subscriptionData;
@@ -210,16 +211,7 @@ export class BusSubscriptionsPanelUseCase {
         if (cache.subscription && cache.payment) {
           const sub = cache.subscriptionData;
           const pay = cache.paymentData;
-          console.log('datos completos pa:');
-          console.dir(sub, { depth: null, colors: true });
 
-          console.log('🎉 Suscripción y pago validados:', accountId);
-          console.log(
-            'data a pasar',
-            pay?.payment_method?.type,
-            pay?.id,
-            sub?.auto_recurring.frequency_type,
-          );
           const [paymentCompanyId, companyId] =
             sub.external_reference?.split('|') || [];
 
@@ -253,7 +245,6 @@ export class BusSubscriptionsPanelUseCase {
               },
             );
           console.log('datos de actualizacion del user ', userupdate);
-          console.log('datos de actualizacion de company', companyupdate);
           console.log('datos de actualizacion de updatepago', updatepago);
 
           delete this.webhookCache[accountId];

@@ -1,3 +1,4 @@
+import { MpWebhookNotification } from 'src/aplication/dtos/app/payments/mercadopago/mp-webhook.notification';
 import { MP_ENV, requireMercadoPagoEnv } from 'src/config/env/mercadopago.config';
 import { PrismaPaymentRetryRepository } from "src/infrastructure/persistence/prisma/app/payments/Retry/PaymentRetry.repository";
 import { MarketplaceUseCase } from "../Marketplace/Marketplace.use-case";
@@ -97,7 +98,7 @@ export class PaymentRetryUseCase {
         );
     }
 
-    async handleWebhook(paymentData: any) {
+    async handleWebhook(paymentData: MpWebhookNotification) {
         if (!paymentData || paymentData.type !== 'payment') return;
         // id que manda el webhook
         const paymentId = paymentData.data.id;
@@ -106,7 +107,6 @@ export class PaymentRetryUseCase {
         // aquí ya tienes el estado
         const status = payment.status; // approved | pending | rejected | etc
         const quantity = new Decimal(payment.transaction_amount || '');
-        console.log('payment data axuliar', payment);
         const externalPaymentId = payment.external_reference;
 
         if (status === 'approved') {
