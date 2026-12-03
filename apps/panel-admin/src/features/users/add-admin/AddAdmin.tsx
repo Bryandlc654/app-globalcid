@@ -11,24 +11,28 @@ const AddAdmin = () => {
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const accessQuery = useAccess();
-  const rolesQuery = useStaffAdministratorRoles();
+  // Fail-closed: si el último refresco de Access falló, TanStack conserva el
+  // dato anterior; no se usa. Solo cuentan permisos de un estado "success".
+  const accessVerified = accessQuery.status === "success";
   const permissionKeys = useMemo(
     () =>
       new Set(
-        (accessQuery.data?.permissions ?? []).map(
+        (accessVerified ? accessQuery.data?.permissions ?? [] : []).map(
           (permission) => permission.key,
         ),
       ),
-    [accessQuery.data?.permissions],
-  );
-  const roles = useMemo(
-    () => (rolesQuery.data ?? []).filter(isAssignableStaffRole),
-    [rolesQuery.data],
+    [accessVerified, accessQuery.data?.permissions],
   );
   const canCreate = permissionKeys.has("add_admin");
   const canViewPermissions = permissionKeys.has("view_permissions");
   const canManagePermissions = permissionKeys.has(
     "manage_admin_permissions",
+  );
+  // El catálogo de roles se autoriza con cualquiera de estos permisos.
+  const rolesQuery = useStaffAdministratorRoles(canCreate || canViewPermissions);
+  const roles = useMemo(
+    () => (rolesQuery.data ?? []).filter(isAssignableStaffRole),
+    [rolesQuery.data],
   );
 
   return (

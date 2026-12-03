@@ -66,10 +66,11 @@ export function useStaffAdministrator(id?: string) {
   });
 }
 
-export function useStaffAdministratorRoles() {
+export function useStaffAdministratorRoles(enabled = true) {
   return useQuery({
     queryKey: staffAdministratorQueryKeys.roles,
     queryFn: roles,
+    enabled,
   });
 }
 

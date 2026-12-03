@@ -78,14 +78,19 @@ export function StaffRolePermissionsDialog({
     }
   }, [open]);
 
+  // El borrador solo se inicializa con la respuesta actual del servidor: si
+  // hay un refresco en curso (dato de caché), se espera a que termine para
+  // no enviar un reemplazo completo con permisos desactualizados.
+  const permissionsRefreshing = permissionsQuery.isFetching;
   useEffect(() => {
+    if (permissionsRefreshing) return;
     setSaveError(false);
     setSelectedPermissionIds(
       permissionsQuery.data && !technicalRoleBlocked
         ? getStaffRolePermissionSelection(permissionsQuery.data.modules)
         : [],
     );
-  }, [permissionsQuery.data, roleId, technicalRoleBlocked]);
+  }, [permissionsQuery.data, permissionsRefreshing, roleId, technicalRoleBlocked]);
 
   if (!canView) return null;
 
@@ -105,6 +110,7 @@ export function StaffRolePermissionsDialog({
       !canManage ||
       !selectedRoleIsAssignable ||
       !permissionsQuery.data ||
+      permissionsRefreshing ||
       technicalRoleBlocked
     ) {
       return;
@@ -167,7 +173,7 @@ export function StaffRolePermissionsDialog({
           {rolesLoading && (
             <Alert severity="info">Cargando roles disponibles…</Alert>
           )}
-          {permissionsQuery.isPending && selectedRoleIsAssignable && (
+          {permissionsRefreshing && selectedRoleIsAssignable && (
             <Alert severity="info">Cargando permisos del rol…</Alert>
           )}
           {permissionsQuery.isError && (
@@ -217,7 +223,7 @@ export function StaffRolePermissionsDialog({
                     {module.permissions.map((permission) => (
                       <FormControlLabel
                         key={permission.id}
-                        disabled={!canManage || pending}
+                        disabled={!canManage || pending || permissionsRefreshing}
                         control={
                           <Checkbox
                             checked={selectedPermissionIds.includes(
@@ -262,6 +268,7 @@ export function StaffRolePermissionsDialog({
             !canManage ||
             !selectedRoleIsAssignable ||
             permissionsQuery.isPending ||
+            permissionsRefreshing ||
             permissionsQuery.isError ||
             !permissionsQuery.data ||
             technicalRoleBlocked ||

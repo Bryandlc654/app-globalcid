@@ -36,7 +36,9 @@ export class StaffAdministratorsController {
     return this.useCase.list(query);
   }
 
-  @AdminAuthorized('view_admin')
+  // Catálogo de roles: lo necesitan la lista (view_admin), el alta
+  // (add_admin) y el diálogo de permisos por rol (view_permissions).
+  @AdminAuthorized(['view_admin', 'add_admin', 'view_permissions'])
   @Get('roles')
   listRoles() {
     return this.useCase.listRoles();

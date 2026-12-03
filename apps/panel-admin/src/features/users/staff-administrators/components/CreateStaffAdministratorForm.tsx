@@ -66,6 +66,9 @@ export function CreateStaffAdministratorForm({
           actions.resetForm({
             values: getCreateStaffAdministratorInitialValues(),
           });
+          // TanStack conserva el payload (email y contraseñas) en
+          // mutation.variables: se descarta al terminar.
+          createMutation.reset();
           onCreated();
         },
         onError: (error) => {

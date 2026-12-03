@@ -14,10 +14,11 @@ export class AdminPermissionGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const requiredPermission = this.reflector.getAllAndOverride<
-      string | undefined
+      string | string[] | undefined
     >(ADMIN_PERMISSION_KEY, [context.getHandler(), context.getClass()]);
 
-    if (!requiredPermission) {
+    const anyOf = [requiredPermission ?? []].flat();
+    if (anyOf.length === 0) {
       return true;
     }
 
@@ -25,7 +26,8 @@ export class AdminPermissionGuard implements CanActivate {
       user?: AdminAuthContext;
     }>();
 
-    if (!request.user?.permissions.includes(requiredPermission)) {
+    const granted = request.user?.permissions ?? [];
+    if (!anyOf.some((permission) => granted.includes(permission))) {
       throw new ForbiddenException({
         code: 'INSUFFICIENT_PERMISSIONS',
         message: 'No tienes permisos para realizar esta acción.',
