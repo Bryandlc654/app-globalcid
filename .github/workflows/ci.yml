@@ -88,6 +88,13 @@ jobs:
         run: pnpm --dir app run lint
       - name: Tests de contrato
         run: pnpm --dir app run test
+      # Genera el bundle JS de Android con Metro (lo mismo que empaqueta EAS):
+      # detecta imports rotos y problemas de resolución de dependencias.
+      - name: Bundle Android (Metro)
+        working-directory: app
+        env:
+          CI: "1"
+        run: pnpm exec expo export --platform android --output-dir /tmp/expo-export
 
   docker:
     name: Docker (compose + imagen backend)

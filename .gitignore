@@ -94,8 +94,6 @@ apps/backend/TAX.HTML
 
 # ---------- Scripts sueltos y carpetas locales ----------
 /scripts/
-/packages/
-/perms.py
 
 # ---------- Sistema operativo e IDE ----------
 .DS_Store
