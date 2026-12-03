@@ -15,10 +15,10 @@ export default ({ config }) => ({
   extra: {
     router: {},
     eas: {
-      projectId: "2f734c6b-9593-4050-84b2-f3f67d645efd",
+      projectId: "a2c0005a-dade-4c32-ab41-15cd5b2ba2c9",
     },
   },
-  owner: "fflorescuba",
+  owner: "bdlc654",
   updates: {
     enabled: true,
   },
