@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22.12"
+
+jobs:
+  backend:
+    name: Backend (NestJS)
+    runs-on: ubuntu-latest
+    env:
+      # Valores ficticios solo para compilar y para las pruebas unitarias.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+      JWT_SECRET: ci-only-secret-with-at-least-32-characters-0000
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      # La versión de pnpm sale de "packageManager" en package.json.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter ./apps/backend
+      - run: pnpm --dir apps/backend exec prisma generate
+      - name: Typecheck
+        run: pnpm --dir apps/backend run typecheck
+      - name: Lint
+        # Hay deuda de lint previa: se reporta sin bloquear hasta resolverla.
+        continue-on-error: true
+        run: pnpm --dir apps/backend exec eslint "src/**/*.ts"
+      - name: Tests unitarios
+        run: pnpm --dir apps/backend run test -- --runInBand
+      - name: Build
+        run: pnpm --dir apps/backend run build
+
+  panels:
+    name: Panel ${{ matrix.panel }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [panel-admin, panel-bus]
+    steps:
+      - uses: actions/checkout@v4
+      # La versión de pnpm sale de "packageManager" en package.json.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter ./apps/${{ matrix.panel }}
+      - name: Lint
+        continue-on-error: true
+        run: pnpm --dir apps/${{ matrix.panel }} run lint
+      - name: Tests
+        run: pnpm --dir apps/${{ matrix.panel }} run test
+      - name: Build (incluye typecheck con tsc -b)
+        run: pnpm --dir apps/${{ matrix.panel }} run build
+
+  mobile:
+    name: App móvil (Expo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # La versión de pnpm sale de "packageManager" en package.json.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter ./app
+      - name: Typecheck
+        run: pnpm --dir app run typecheck
+      - name: Lint
+        continue-on-error: true
+        run: pnpm --dir app run lint
+      - name: Tests de contrato
+        run: pnpm --dir app run test
+
+  docker:
+    name: Docker (compose + imagen backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar docker-compose.yml
+        run: docker compose --env-file .env.example --profile app config -q
+      - name: Build imagen backend
+        run: docker build -f docker/backend.Dockerfile -t globalcid-backend:ci .

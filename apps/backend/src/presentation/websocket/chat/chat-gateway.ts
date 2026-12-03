@@ -1,3 +1,4 @@
+import { isOriginAllowed } from 'src/config/cors/cors.config';
 import {
     OnGatewayConnection,
     OnGatewayDisconnect,
@@ -13,7 +14,10 @@ import { prisma } from 'src/lib/prisma';
 import { SendMessageDto } from 'src/aplication/dtos/app/chat/gateway.dto';
 
 @WebSocketGateway({
-    cors: { origin: '*' },
+    cors: {
+        // Mismos orígenes que la API REST (CORS_ORIGINS); la app móvil no envía Origin.
+        origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => callback(null, !origin || isOriginAllowed(origin)),
+    },
     namespace: '/chat',
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {

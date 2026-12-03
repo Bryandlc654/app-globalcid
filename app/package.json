@@ -8,7 +8,9 @@
     "android": "node ./node_modules/expo/bin/cli run:android",
     "ios": "node ./node_modules/expo/bin/cli run:ios",
     "web": "node ./node_modules/expo/bin/cli start --web",
-    "lint": "node ./node_modules/expo/bin/cli lint"
+    "lint": "node ./node_modules/expo/bin/cli lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
     "@expo/dom-webview": "~57.0.1",
@@ -98,6 +100,5 @@
       }
     }
   },
-  "private": true,
-  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319"
+  "private": true
 }

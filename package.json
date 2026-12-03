@@ -21,8 +21,8 @@
     }
   },
   "scripts": {
-    "dev": "pnpm -r --parallel run dev",
-    "build": "pnpm -r run build",
+    "dev": "pnpm --filter ./apps/backend --filter ./apps/panel-admin --filter ./apps/panel-bus --parallel run dev",
+    "build": "pnpm --filter ./apps/backend --filter ./apps/panel-admin --filter ./apps/panel-bus run build",
     "build:backend": "pnpm --dir apps/backend run build",
     "build:admin": "pnpm --dir apps/panel-admin run build",
     "build:bus": "pnpm --dir apps/panel-bus run build",
@@ -31,6 +31,12 @@
     "test:backend": "pnpm --dir apps/backend run test",
     "prisma:generate": "pnpm --dir apps/backend exec prisma generate",
     "prisma:migrate": "pnpm --dir apps/backend exec prisma migrate deploy",
-    "test:integration": "node scripts/run-auth-integration.cjs"
+    "test:integration": "pnpm --dir apps/backend run test:integration",
+    "test:bus": "pnpm --dir apps/panel-bus run test",
+    "seed": "pnpm --dir apps/backend run seed",
+    "typecheck": "pnpm --dir apps/backend run typecheck && pnpm --dir app run typecheck",
+    "docker:infra": "docker compose up -d postgres minio minio-init",
+    "docker:up": "docker compose --profile app up -d --build",
+    "test:app": "pnpm --dir app run test"
   }
 }

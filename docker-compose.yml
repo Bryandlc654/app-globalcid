@@ -1,59 +1,151 @@
+# GLOBALCID — stack local con Docker Compose.
+#
+# Variables: copia .env.example a .env en la raíz y cambia las contraseñas.
+#
+#   Solo infraestructura (para desarrollar con `pnpm dev`):
+#     docker compose up -d
+#   Stack completo (Postgres + MinIO + backend + paneles):
+#     docker compose --profile app up -d --build
+#
+# Redis no se incluye: el backend no lo usa actualmente.
+
+name: globalcid
+
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: globalcid-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: globalcid
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: ${POSTGRES_DB:-globalcid}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./database/backup/globalcid_completo.sql:/backup/globalcid_completo.sql:ro
-      - ./database/backup/restore-db.sh:/docker-entrypoint-initdb.d/01-restore-db.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d globalcid"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # MinIO dejó de publicar imágenes públicas en Docker Hub/quay.io (2025):
+  # se usa la imagen mantenida por Chainguard. Para producción, fijar el digest
+  # (chainguard/minio@sha256:...) o usar un S3 gestionado.
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z
-    container_name: globalcid-minio
+    image: chainguard/minio:latest
     restart: unless-stopped
-    command: server /data --console-address ":9001"
+    command: ["server", "/data", "--console-address", ":9001"]
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Define MINIO_ROOT_USER en .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Define MINIO_ROOT_PASSWORD en .env}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      # La imagen no trae curl: se prueba el endpoint de salud con /dev/tcp de bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/live HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && read -r line <&3 && [[ $$line == *' 200'* ]]"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  minio-create-buckets:
-    image: quay.io/minio/mc:RELEASE.2025-07-16T15-35-03Z
-    container_name: globalcid-minio-init
+  # Crea los buckets que usa el backend (S3_PUBLIC_BUCKET con lectura pública
+  # y S3_PRIVATE_BUCKET privado). Es idempotente.
+  minio-init:
+    image: amazon/aws-cli:latest
     depends_on:
       minio:
         condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 2; done;
-      mc mb --ignore-existing local/globalcid-uploads;
-      mc mb --ignore-existing local/globalcid-public;
-      mc mb --ignore-existing local/globalcid-private;
-      mc anonymous set download local/globalcid-public;
-      mc anonymous set none local/globalcid-private;
-      exit 0;
-      "
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+      S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:-globalcid-public}
+      S3_PRIVATE_BUCKET: ${S3_PRIVATE_BUCKET:-globalcid-private}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        S3="aws --endpoint-url http://minio:9000 s3api"
+        for b in "$$S3_PUBLIC_BUCKET" "$$S3_PRIVATE_BUCKET"; do
+          $$S3 head-bucket --bucket "$$b" 2>/dev/null || $$S3 create-bucket --bucket "$$b"
+        done
+        $$S3 put-bucket-policy --bucket "$$S3_PUBLIC_BUCKET" --policy "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"*\"]},\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::$$S3_PUBLIC_BUCKET/*\"]}]}"
+        $$S3 delete-bucket-policy --bucket "$$S3_PRIVATE_BUCKET" || true
+        echo "Buckets listos: $$S3_PUBLIC_BUCKET (lectura pública) y $$S3_PRIVATE_BUCKET (privado)"
+
+  # ---------- Perfil "app": backend y paneles ----------
+  backend:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    # Variables de la aplicación (JWT, SMTP, Mercado Pago, Firebase, CORS…).
+    env_file:
+      - path: apps/backend/.env
+        required: false
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-globalcid}?schema=public
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:-globalcid-public}
+      S3_PRIVATE_BUCKET: ${S3_PRIVATE_BUCKET:-globalcid-private}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-http://localhost:9000}
+      S3_FORCE_PATH_STYLE: "true"
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_SIGNED_URL_TTL_SECONDS: ${S3_SIGNED_URL_TTL_SECONDS:-900}
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+
+  panel-admin:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/panel.Dockerfile
+      args:
+        APP_DIR: apps/panel-admin
+        VITE_API_URL_DEVELOP: ${PUBLIC_API_URL:-http://localhost:3000/}
+        VITE_API_URL_PRODUCTION: ${PUBLIC_API_URL:-http://localhost:3000/}
+        VITE_API_KEY: ${FIREBASE_WEB_API_KEY:-}
+        VITE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN:-}
+        VITE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+        VITE_STORAGE_BUCKET: ${FIREBASE_STORAGE_BUCKET:-}
+        VITE_MESSAGING_SENDER_ID: ${FIREBASE_MESSAGING_SENDER_ID:-}
+        VITE_APP_ID: ${FIREBASE_WEB_APP_ID:-}
+    restart: unless-stopped
+    ports:
+      - "${PANEL_ADMIN_PORT:-5173}:80"
+
+  panel-bus:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/panel.Dockerfile
+      args:
+        APP_DIR: apps/panel-bus
+        VITE_API_URL_DEVELOP: ${PUBLIC_API_URL:-http://localhost:3000/}
+        VITE_API_URL_PRODUCTION: ${PUBLIC_API_URL:-http://localhost:3000/}
+        VITE_API_KEY: ${FIREBASE_WEB_API_KEY:-}
+        VITE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN:-}
+        VITE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+        VITE_STORAGE_BUCKET: ${FIREBASE_STORAGE_BUCKET:-}
+        VITE_MESSAGING_SENDER_ID: ${FIREBASE_MESSAGING_SENDER_ID:-}
+        VITE_APP_ID: ${FIREBASE_WEB_APP_ID:-}
+        VITE_DATABASE_URL: ${FIREBASE_DATABASE_URL:-}
+        VITE_MEASUREMENT_ID: ${FIREBASE_MEASUREMENT_ID:-}
+    restart: unless-stopped
+    ports:
+      - "${PANEL_BUS_PORT:-5174}:80"
 
 volumes:
   postgres_data:

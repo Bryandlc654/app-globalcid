@@ -1,12 +1,17 @@
 $ErrorActionPreference = "Stop"
 
-Set-Location "C:\globalcid"
+# Ejecutar siempre desde la carpeta del repo, este donde este.
+Set-Location $PSScriptRoot
 
 $config = "$HOME\.cloudflared\config-globalcid.yml"
 $cloudflared = (Get-Command cloudflared.exe).Source
 
 if (!(Test-Path $config)) {
-    throw "No se encontro la configuracion de Cloudflare."
+    throw "No se encontro la configuracion de Cloudflare ($config)."
+}
+
+if (!(Test-Path "apps\backend\.env")) {
+    throw "Falta apps\backend\.env: copia apps\backend\.env.example y completalo."
 }
 
 # Permitir los subdominios en Vite

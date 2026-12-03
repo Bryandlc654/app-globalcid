@@ -1,3 +1,4 @@
+import { isOriginAllowed } from 'src/config/cors/cors.config';
 import { JwtService } from '@nestjs/jwt';
 import {
   OnGatewayConnection,
@@ -37,8 +38,9 @@ export interface NotificationData {
 }
 @WebSocketGateway({
   cors: {
-    origin: '*',
-  },
+        // Mismos orígenes que la API REST (CORS_ORIGINS); la app móvil no envía Origin.
+        origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => callback(null, !origin || isOriginAllowed(origin)),
+    },
 })
 export class PresenceGateway
   implements OnGatewayConnection, OnGatewayDisconnect {

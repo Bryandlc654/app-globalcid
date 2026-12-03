@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { corsConfig } from '../cors/cors.config';
+import { getAllowedOrigins } from '../cors/cors.config';
 import { hashOpaqueSession } from '../../utils/auth/opaque-session';
 import type { Request, Response, NextFunction } from 'express';
 import { ADMIN_SESSION_COOKIE } from '../auth/admin-session-cookie.config';
@@ -59,9 +59,8 @@ async function databaseSessionValidator(panel: Panel, session: string): Promise<
 }
 
 function allowedOrigin(req: Request): boolean {
-  const configured = corsConfig.origin;
-  // CSRF relies on an explicit allowlist, never wildcard CORS.
-  const allowed = Array.isArray(configured) ? configured : [];
+  // CSRF relies on an explicit allowlist (CORS_ORIGINS), never wildcard CORS.
+  const allowed = getAllowedOrigins();
   const origin = req.get('origin');
   const referer = req.get('referer');
   if (origin) return allowed.includes(origin);
